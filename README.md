@@ -1,105 +1,82 @@
-# Bonn Lean Course WiSe 26/27
+# LeanCourse26
 
-## In this repository
+Personal learning repository for Bonn Lean Course WiSe 2026/27.
+The default branch, `master`, contains the current **LeanCourse26** project.
 
-You will find the Lean files in the `LeanCourse26` directory:
-* The `Lectures` folder contains all lectures (we will post 2 versions of each lecture file: one before class, and one after class with the comments we wrote during class)
-* The `Assignments` folder contains the assignments that you have to hand in via eCampus.
+## Current Course
 
-## Installation
+- [Lectures](LeanCourse26/Lectures)
+- [Assignments](LeanCourse26/Assignments)
+- [Syllabus and AI policy](syllabus.pdf)
+- [Official course repository](https://github.com/fpvandoorn/LeanCourse26)
 
-* These [instructions](https://lean-lang.org/install/) will guide you through the installation process.
+Course sources, `lakefile.toml`, `lake-manifest.json`, and `lean-toolchain` come from
+official history through `7d376c8` (lecture 5 before class).
+This includes lectures 1-4 after class, lecture 5 before class, and assignments 1-3.
+Lean and Mathlib use `v4.35.0-rc3`.
 
-* This will guide you to install VSCode (a text editor which supports Lean) and Lean.
+## Unified History
 
-* As part of the **extension setup**, in the step **Set up Lean 4 project** click on **Download an existing project**, if prompted choose `Git repository URL`, and enter `https://github.com/fpvandoorn/LeanCourse26` as the URL. Then navigate to the directory where you want to download this repository, and specify a folder name. It will create a new directory with that name for you. This will download Mathlib, which will take a few minutes.
-  * Make sure to *not* choose any subdirectory of a cloud storage storage (Dropbox, OneDrive, etc.)
-  * Windows users are recommended to disable *Virus & threat protection* for the project folder (see below).
+The 30 October 2026 merge joins the personal repository history and the official
+LeanCourse26-based learning history. Both histories remain reachable; no commits
+were squashed or force-pushed. The 2025 archive stays separate from the current tree.
 
-* When you have downloaded the repository a message appears allowing you to open the project folder.
-To test that everything is working, open the repository and open the file `LeanCourse26/Test.lean`.
-The file should be ready after loading a while. If you see a blue squiggle under `#eval`, Lean is running correctly.
+Before-merge recovery tags are `archive/history-20261030/master-before-reconcile`
+and `archive/history-20261030/learning-before-reconcile`.
+The committed Iwasawa blueprint and study guides are preserved under
+`LeanCourse26/Projects/Iwasawa`. They are AI-written study drafts, not evidence of
+learner authorship, theorem completion, or course-policy compliance for submission.
+Uncommitted learner changes were not included in this merge.
 
-* A useful (but optional) extension is the VSCode extension `Error Lens`. If you install this, you will see messages from Lean right in the file where you're typing.
+For the personal checkout, track `origin/master`; use `upstream/master` only for
+professor updates. Do not pull or switch branches across unfinished proof work.
+To reverse this history merge on a clean branch, use `git revert -m 1 <merge-commit>`.
 
-### Windows Troubleshooting
+## Local Setup
 
-If you have a choice between operating system, Lean works a little better on Linux/Mac/WSL than on Windows, but it also works fine on Windows.
+Clone this private repository outside OneDrive, then run:
 
-* On Windows, you are *recommended* to disable *Virus & threat protection* for the project folder. The reason is that Windows Defender significantly increases the start time of Lean. Do this (on Windows 11) by searching in the *Start Menu* for *Virus & threat protection* > *Manage Settings* > *Add or remove exclusions* and add the project folder `LeanCourse26` (the outer one) as an excluded folder.
+```powershell
+lake exe cache get
+lake build
+lake env lean LeanCourse26/Test.lean
+```
 
-* On Windows, if you have any other antivirus programs running, they might slow down Lean during installation and starting up Lean. Consider temporarily disabling your antivirus program in the step *Complete the extension setup*, or exclude the project folder folder from your antivirus program permanently.
+Open `LeanCourse.code-workspace` in VS Code.
+Import either profile from [config/vscode](config/vscode):
+`Lean Manual Practice` or `Lean Policy Tutor`.
+The tutor profile enables Claude and Codex, but keeps inline AI completion off.
+Both profiles include PDF preview.
 
-* If you get errors such as `curl: (35) schannel` or `uncaught exception: no such file or directory (error code: 2)` take a look [here](https://leanprover-community.github.io/install/project.html#troubleshooting).
+## Tutoring And Warnings
 
-### General Troubleshooting
+[AGENTS.md](AGENTS.md) contains the shared course-policy instructions.
+AI may explain concepts and give hints. The learner writes assessed proofs.
 
-Note: To get this repository, you will need to download Lean's mathematical library, which takes about 5 GB of storage space.
+Install the optional warning-only hooks from the repository root:
 
-It might be tricky to get Lean running on an old laptop or a chromebook, since Lean does use a moderate amount of recourses.
-<!-- You can still run Lean in your browser by using Codespaces or Gitpod, see the the instructions at the bottom of this file. -->
+```powershell
+node config/leancourse26/policy-hooks/test.cjs
+node config/leancourse26/policy-hooks/install.cjs .
+```
 
-* If after installing the extension, the extension setup shows 5 steps, but no additional information: please close all side panels (and possibly decrease the font size). The second (important) column is hidden if there is not enough room.
+The installer preserves existing configuration by refusing to overwrite it.
+Start a new assistant session and review the native `/hooks` trust prompts.
+Synthetic tests passed; live triggering and native trust require separate checks.
+Warnings are heuristic reminders, not enforcement or violation verdicts.
+See the [hook documentation](config/leancourse26/policy-hooks/README.md).
 
-* Unfortunately, the installation step, and loading Lean for the first time is very slow on Windows computers. Once Lean has finished starting up, it should be quick and responsive.
+## LeanCourse25 And Iwasawa Archive
 
-* You should not need to build Mathlib files on your computer, either during installation or updating the repository. If you notice that this is happening, try the following steps:
-  * Close VSCode (if it is open).
-  * Open the course folder in VS Code and open some Lean file in the course.
-  * Press `∀ > Project Actions... > Fetch Mathlib Build Cache` and wait for the cache to download.
-  * Wait until the command finishes with downloading and decompressing. If you get an error, run it again.
-  * You might have to restart the Lean file, and then Lean should be compiling your file in less than a minute.
+The previous complete tracked tree remains on
+[`codex/archive-leancourse25-20261019`](https://github.com/hanjiadong0/LeanCourse/tree/codex/archive-leancourse25-20261019),
+at `bafb207fd0b8b29cb17e8552ec4c55729271d060`.
+It includes the 2025 preparation material, Iwasawa project, and earlier setup history.
+Uncommitted local learner work remains in its original checkout; it is not part of this branch backup.
 
-## Update repository
+Use a separate checkout for that archive. It needs Lean `v4.24.0` and its own `.lake` directory.
+Do not pull this migration into a dirty LeanCourse25 checkout.
 
-If you want to get the latest version of this repository (e.g. the latest exercises), then you can pull the changes.
-
-* First save all files you've worked on.
-* Then in the `Source Control` tab (third icon in the top-left, or `ctrl+shift+G`/`cmd+shift+G`), under `⋯` (More actions) you can press `Pull`.
-  (You can also run `git pull` via the terminal.)
-
-Note: you should *not* press `Sync`, since that will try to upload your changes to the assignment files to GitHub (you don't have the rights to do this).
-
-## Temporary ways to use Lean
-
-You can temporarily use Codespaces or Gitpod if you have trouble installing Lean locally. (I didn't test recently whether these work)
-
-### Using Codespaces
-
-You can temporarily play with Lean using GitHub codespaces. This requires a GitHub account, and you can only use it for a limited amount of time each month. If you are signed in to GitHub, click here:
-
-<a href='https://codespaces.new/fpvandoorn/LeanCourse26' target="_blank" rel="noreferrer noopener"><img src='https://github.com/codespaces/badge.svg' alt='Open in GitHub Codespaces' style='max-width: 100%;'></a>
-
-* Make sure the Machine type is `4-core`, and then press `Create codespace`
-* After 1-2 minutes you see a VSCode window in your browser. However, it is still busily downloading mathlib in the background, so give it another few minutes (5 to be safe) and then open a `.lean` file to start.
-
-### Using Ona
-
-Ona (formerly Gitpod) is an alternative to codespaces that is a bit inconvenient, since it requires you to verify your phone number.
-
-Click this button to get started:
-
-[![Open in Ona](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/fpvandoorn/LeanCourse26)
-
-This creates a virtual machine in the cloud,
-and installs Lean and Mathlib.
-It then presents you with a VS Code window, running in a virtual
-copy of the repository.
-You can update the repository by opening a terminal in the browser
-and typing `git pull` followed by `lake exe cache get!` as above.
-
-### Live Browser version
-
-You can run a single Lean online in the [Live editor](https://live.lean-lang.org/#project=mathlib-stable). If you haven't managed to install Lean yet, you can use this to work on a single file (e.g. an exercise file) by copy-pasting the contents in the online editor.
-
-Warning: this could lead to subtle errors, because the live editor might use a slightly different version of Lean and Mathlib.
-
-## Links
-
-* [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/)
-* [Lean website](https://www.lean-lang.org/)
-* [Lean-community website](https://leanprover-community.github.io/)
-* [Topics in Mathlib](https://leanprover-community.github.io/mathlib-overview.html)
-* [API documentation for this course](https://florisvandoorn.com/LeanCourse26/docs/)
-* [latest Mathlib API documentation](https://leanprover-community.github.io/mathlib4_docs/)
-* [Tactic documentation](https://leanprover-community.github.io/mathlib4_docs/tactics.html)
+The migration preserves Git history and does not force-push.
+To reverse it on a clean branch, run `git revert <migration-commit>` and push the resulting commit.
+Do not reset or delete learner work.

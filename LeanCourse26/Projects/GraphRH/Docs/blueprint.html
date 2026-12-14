@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph RH Blueprint</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #13263b; --muted: #5b6b7d; --line: #c9d2dc;
+  --accent: #1f6f8b; --in: #b7791f; --out: #2c7a7b; --done: #2f855a; --soft: #eef2f6;
+  --lib: #e7efe9; --libline: #6b9a7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --panel: #18202a; --ink: #e3e9ef; --muted: #9aa8b6; --line: #34414f;
+    --accent: #63b3d1; --in: #e0a44a; --out: #5cc3c3; --done: #68c38f; --soft: #1f2934;
+    --lib: #1d2a22; --libline: #6fae86;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #18202a; --ink: #e3e9ef; --muted: #9aa8b6; --line: #34414f;
+  --accent: #63b3d1; --in: #e0a44a; --out: #5cc3c3; --done: #68c38f; --soft: #1f2934;
+  --lib: #1d2a22; --libline: #6fae86;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Georgia, "Times New Roman", serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+.ui, button, .tag, .meta, h1, h2, h3, .node text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+header.tb { display: grid; grid-template-columns: minmax(0, 1fr) 340px; border: 1px solid var(--ink); background: var(--panel); }
+header.tb > div { padding: 16px 18px; }
+.meta { border-left: 1px solid var(--ink); display: grid; grid-template-columns: 110px 1fr; font-size: 13px; padding: 0 !important; }
+.meta div { padding: 7px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.meta div:nth-child(odd) { color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+h1 { font-size: 28px; margin: 4px 0 8px; }
+.eyebrow { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tag { display: inline-block; border: 1px solid var(--in); color: var(--in); font-size: 11px; font-weight: 700; padding: 2px 8px; letter-spacing: .05em; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 0; margin: 18px 0 14px; border: 1px solid var(--ink); width: fit-content; max-width: 100%; }
+nav.tabs button { border: 0; border-right: 1px solid var(--ink); background: var(--panel); color: var(--ink); padding: 9px 16px; font-size: 14px; cursor: pointer; }
+nav.tabs button:last-child { border-right: 0; }
+nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
+section.sheet[hidden] { display: none; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px; margin-bottom: 14px; }
+.formula { font-size: 20px; text-align: center; padding: 10px 0 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+th { font: 600 13px system-ui, sans-serif; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.arch { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+.tablewrap { overflow-x: auto; }
+#graph { display: block; width: 100%; min-width: 760px; height: auto; }
+.graphbox { background: var(--panel); border: 1px solid var(--line); overflow-x: auto; }
+svg .edge { stroke: var(--line); stroke-width: 1.4; fill: none; }
+svg .edge.in { stroke: var(--in); stroke-width: 2.4; }
+svg .edge.out { stroke: var(--out); stroke-width: 2.4; }
+svg .lane { font: 600 11px system-ui, sans-serif; fill: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+svg .laneLine { stroke: var(--line); stroke-dasharray: 3 4; }
+.node rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; rx: 6; }
+.node.lib rect { fill: var(--lib); stroke: var(--libline); }
+.node.def rect { stroke-dasharray: 5 3; }
+.node.sel rect { stroke-width: 3.2; }
+.node.in rect { stroke: var(--in); stroke-width: 2.6; }
+.node.out rect { stroke: var(--out); stroke-width: 2.6; }
+.node { cursor: pointer; }
+.node text { font-size: 12px; fill: var(--ink); }
+.node text.sub { font-size: 10.5px; fill: var(--muted); }
+.node:focus { outline: none; }
+.node:focus rect { stroke-width: 3.2; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; position: sticky; top: 10px; }
+.panel h3 { margin: 4px 0 8px; font-size: 18px; }
+.panel .k { font: 600 11px system-ui, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 10px; }
+.panel code, td code { font-size: 13px; background: var(--soft); padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+.chips button { font-size: 12px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); padding: 2px 7px; margin: 2px 3px 2px 0; cursor: pointer; }
+.legend { font: 13px system-ui, sans-serif; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+.phase { display: grid; grid-template-columns: 64px 1fr; gap: 12px; background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; margin-bottom: 10px; }
+.phase .n { font: 700 26px system-ui, sans-serif; color: var(--accent); text-align: center; }
+.foot { font: 12.5px system-ui, sans-serif; color: var(--muted); margin-top: 18px; }
+.themebtn { float: right; font-size: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 3px 8px; cursor: pointer; }
+@media (max-width: 860px) {
+  header.tb { grid-template-columns: minmax(0, 1fr); }
+  .meta { border-left: 0; border-top: 1px solid var(--ink); }
+  .arch, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .formula { font-size: 17px; }
+  .panel { position: static; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="tb">
+    <div>
+      <span class="eyebrow">LeanCourse26 · Project 2 · Blueprint</span>
+      <h1>The Riemann hypothesis for regular graphs</h1>
+      <p>A (q+1)-regular graph with q ≥ 2 is Ramanujan exactly when the zeros of its Ihara zeta function in the critical strip lie on Re s = 1/2. This sheet plans the formalization on top of TauCeti, piece by piece.</p>
+      <span class="tag">AI DRAFT G-01 · NO LEAN PROOFS</span>
+      <button class="themebtn" id="themeBtn" type="button">Light / dark</button>
+    </div>
+    <div class="meta">
+      <div>Owner</div><div>Han (writes all Lean)</div>
+      <div>Drawn by</div><div>Claude Code, AI draft</div>
+      <div>Date</div><div>2026-11-30</div>
+      <div>Source</div><div>Terras, Theorem 3; TauCeti roadmap IharaZetaFunction §5.3</div>
+      <div>Library</div><div>TauCeti 77a90af · Mathlib 31ce06ea · Lean v4.37.0-rc1</div>
+      <div>Sheet</div><div>G-01 (plan: Plan.md)</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Blueprint sheets">
+    <button role="tab" id="tab-overview" data-tab="overview">Overview</button>
+    <button role="tab" id="tab-architecture" data-tab="architecture">Architecture</button>
+    <button role="tab" id="tab-path" data-tab="path">Learning path</button>
+    <button role="tab" id="tab-work" data-tab="work">How we work</button>
+  </nav>
+
+  <section class="sheet" id="sheet-overview" role="tabpanel">
+    <div class="card">
+      <span class="eyebrow">The theorem (Ihara; Terras, Theorem 3)</span>
+      <div class="formula">G Ramanujan &nbsp;⟺&nbsp; every s with 0 &lt; Re s &lt; 1 and det(1 − q<sup>−s</sup>·B) = 0 has Re s = ½</div>
+      <p>Here G is a finite (q+1)-regular simple graph with q ≥ 2, B is its Hashimoto (non-backtracking) matrix, and <b>Ramanujan</b> means: every adjacency eigenvalue λ with |λ| ≠ q+1 has |λ| ≤ 2√q. The functional equation (roadmap target 5.2) is not part of the project: TauCeti proved it on 28 November 2026.</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:19px;margin:0 0 8px">Why the proof is elementary</h2>
+      <p>TauCeti already proves det(1 − X·B) = (1 − X²)<sup>e−n</sup>·∏<sub>v</sub>(1 − λ<sub>v</sub>X + qX²). With u = q<sup>−s</sup>, the strip 0 &lt; Re s &lt; 1 becomes the annulus 1/q &lt; |u| &lt; 1, and the line Re s = ½ becomes the circle |u| = q<sup>−1/2</sup>. Each factor 1 − λu + qu² has two roots with product 1/q.</p>
+      <div class="tablewrap"><table>
+        <tr><th>Case</th><th>Roots of 1 − λu + qu²</th><th>Effect</th></tr>
+        <tr><td>|λ| = q+1</td><td>±1 and ±1/q</td><td>outside the open annulus</td></tr>
+        <tr><td>|λ| ≤ 2√q</td><td>conjugate pair or double root, modulus q<sup>−1/2</sup></td><td>on the circle: good</td></tr>
+        <tr><td>2√q &lt; |λ| &lt; q+1</td><td>two distinct real roots in (1/q, 1), product 1/q</td><td>one is off the circle: RH fails</td></tr>
+      </table></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2 style="font-size:17px;margin:0 0 6px">TauCeti gives you</h2>
+        <p>The Hashimoto matrix, the Ihara zeta function with ζ(u)·det(1 − uB) = 1, Bass's three-term formula, the factorisation for regular graphs, and Perron–Frobenius bounds.</p>
+      </div>
+      <div class="card">
+        <h2 style="font-size:17px;margin:0 0 6px">Three traps (roadmap §5.3)</h2>
+        <p>q ≥ 2 is needed (the 5-cycle fails for q = 1). Both +(q+1) and −(q+1) must be exempt (K<sub>3,3</sub>). Connectivity is not needed (K<sub>4</sub> ⊔ K<sub>4</sub>).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-architecture" role="tabpanel" hidden>
+    <div class="arch">
+      <div>
+        <div class="graphbox"><svg id="graph" role="img" aria-label="Dependency graph of the project nodes"></svg></div>
+        <div class="legend">Click a node: its inputs turn <span style="color:var(--in)">amber</span>, the pieces that use it turn <span style="color:var(--out)">teal</span>. Green boxes are TauCeti or Mathlib; dashed boxes are definitions. McCabe complexity of the project graph: M = E − N + 2P = 15 − 14 + 2 = 3.</div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-path" role="tabpanel" hidden>
+    <div id="phases"></div>
+  </section>
+
+  <section class="sheet" id="sheet-work" role="tabpanel" hidden>
+    <div class="card">
+      <h2 style="font-size:19px;margin:0 0 8px">How we work (AI statement for Description.md)</h2>
+      <ul>
+        <li>Claude Code drafted this blueprint, the plan G-01 (<code>Plan.md</code>) and the study guide <code>Guides/Guide01GraphRH.lean</code> on 30 November 2026, at Han's request. They contain mathematics, suggested names, Mathlib and TauCeti names, worked examples on similar facts, and hints, but no Lean statement or proof of a project node.</li>
+        <li>Claude Code checked privately that the planned route compiles for the nodes B1, B2, Q1–Q3 and C1–C3. That code is not shared.</li>
+        <li>The statements follow the human-written TauCeti roadmap <code>IharaZetaFunction</code>, §5.3, and Terras, <i>Zeta Functions of Graphs</i>, Theorem 3.</li>
+        <li>Han writes all Lean definitions, statements and proofs. Claude Code type-checks Han's files, explains Lean's messages and gives hints.</li>
+        <li>The project is registered as a student project: leanprover-community/project-intentions#58 (until 2027-01-31).</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="foot">Names on this page were checked with <code>#check</code> against TauCeti 77a90af and Mathlib 31ce06ea on 2026-11-30. In Lean, <code>#check</code> is the final test.</p>
+</div>
+
+<script>
+(function () {
+"use strict";
+var LANES = [
+  { id: "lib", name: "Library" },
+  { id: "bridge", name: "Bridge" },
+  { id: "quad", name: "Quadratics" },
+  { id: "cpow", name: "Powers q^(−s)" },
+  { id: "defs", name: "Definitions" },
+  { id: "thm", name: "Theorems" }
+];
+var NODES = [
+  { id: "L1", lane: "lib", lib: true, title: "Regular factorisation", sub: "TauCeti",
+    plain: "For a (q+1)-regular graph with q ≥ 1: det(1 − X·B) = (1 − X²)^(e−n) · ∏ᵥ (1 − λᵥX + qX²).",
+    names: ["SimpleGraph.charpolyRev_hashimotoMatrix_of_isRegularOfDegree"], uses: [] },
+  { id: "L2", lane: "lib", lib: true, title: "Perron–Frobenius", sub: "TauCeti",
+    plain: "A nonnegative matrix with A·v ≤ r·v for a positive vector v has every eigenvalue of norm at most r.",
+    names: ["Matrix.norm_le_of_mulVec_le_smul"], uses: [] },
+  { id: "L3", lane: "lib", lib: true, title: "Complex powers", sub: "Mathlib",
+    plain: "‖x^y‖ = x^(Re y) for x > 0; exp(log u) = u for u ≠ 0; real powers with base > 1 are strictly increasing.",
+    names: ["Complex.norm_cpow_eq_rpow_re_of_pos", "Complex.exp_log", "Complex.cpow_def", "Real.rpow_lt_rpow_left_iff"], uses: [] },
+  { id: "B1", lane: "bridge", title: "B mapped to ℂ", sub: "lemma",
+    plain: "The real Hashimoto matrix, mapped to ℂ, is the complex Hashimoto matrix.",
+    proof: "Entry by entry; split the if.", names: ["Matrix.map_apply", "SimpleGraph.hashimotoMatrix_apply"], uses: [], guide: "A10" },
+  { id: "B2", lane: "bridge", title: "det(1 − uB) over ℂ", sub: "lemma",
+    plain: "For u ∈ ℂ: det(1 − u·B) = (1 − u²)^(e−n) · ∏ᵥ (1 − λᵥu + qu²).",
+    proof: "det(1 − u·B) is the image of charpolyRev under 'map to ℂ, then evaluate at u'; then use the TauCeti factorisation.",
+    names: ["Matrix.charpolyRev", "RingHom.map_det", "Polynomial.evalRingHom", "Polynomial.mapRingHom"], uses: ["B1", "L1"], guide: "A11" },
+  { id: "Q1", lane: "quad", title: "λ² ≤ 4q ⇒ |u|² = 1/q", sub: "lemma",
+    plain: "Every complex root u of 1 − λu + qu² has normSq u = 1/q when λ² ≤ 4q.",
+    proof: "Real and imaginary parts. If Im u ≠ 0, then 2q·Re u = λ; if Im u = 0, the root is a double real root.",
+    names: ["Complex.normSq_apply", "Complex.mul_re", "Complex.mul_im", "nlinarith"], uses: [], guide: "A1–A3" },
+  { id: "Q2", lane: "quad", title: "A bad real root", sub: "lemma",
+    plain: "If q ≥ 2, 4q < λ² and |λ| < q+1, some real root u has 1/q < |u| < 1 and |u| ≠ q^(−1/2).",
+    proof: "d = √(λ² − 4q); the roots are (λ ∓ d)/(2q); d < λ − 2 and d < 2q − λ by comparing squares; take the root that is not q^(−1/2).",
+    names: ["Real.sqrt", "Real.mul_self_sqrt", "div_lt_div_iff₀", "div_lt_one", "linear_combination"], uses: [], guide: "A3–A5" },
+  { id: "Q3", lane: "quad", title: "The exempt case", sub: "lemma",
+    plain: "If |λ| = q+1 then 1 − λu + qu² = (1 − εu)(1 − εqu), ε = ±1: the roots are ε and ε/q.",
+    proof: "ring, after writing λ = ε(q+1).", names: ["ring"], uses: [], guide: "A6" },
+  { id: "C1", lane: "cpow", title: "|q^(−s)| = q^(−Re s)", sub: "lemma",
+    plain: "For real q > 0 and complex s: ‖q^(−s)‖ = q^(−Re s).", proof: "One Mathlib lemma.", names: ["Complex.norm_cpow_eq_rpow_re_of_pos"], uses: ["L3"], guide: "A7" },
+  { id: "C2", lane: "cpow", title: "Strip ⟺ annulus", sub: "lemma",
+    plain: "For q > 1: 0 < Re s < 1 ⟺ 1/q < |q^(−s)| < 1, and Re s = ½ ⟺ |q^(−s)| = q^(−1/2).",
+    proof: "C1 and monotonicity of t ↦ q^(−t).", names: ["Real.rpow_lt_rpow_left_iff"], uses: ["C1", "L3"], guide: "A8" },
+  { id: "C3", lane: "cpow", title: "Every u ≠ 0 is q^(−s)", sub: "lemma",
+    plain: "For q > 1 and u ≠ 0, s = −log u / log q gives q^(−s) = u.", proof: "cpow_def and exp_log.", names: ["Complex.exp_log", "Complex.cpow_def"], uses: ["L3"], guide: "A9" },
+  { id: "D1", lane: "defs", def: true, title: "IsRamanujan", sub: "definition",
+    plain: "Every adjacency eigenvalue λ with |λ| ≠ q+1 has |λ| ≤ 2√q (both ±(q+1) are exempt).",
+    names: ["Matrix.IsHermitian.eigenvalues", "SimpleGraph.isHermitian_adjMatrix"], uses: [], guide: "A12" },
+  { id: "D2", lane: "defs", def: true, title: "Satisfies RH", sub: "definition",
+    plain: "Every s with 0 < Re s < 1 and det(1 − q^(−s)·B) = 0 has Re s = ½.", names: ["(q : ℂ) ^ (-s)"], uses: [] },
+  { id: "A1", lane: "defs", def: true, title: "Annulus form", sub: "helper definition",
+    plain: "Every zero u of det(1 − uB) with 1/q < |u| < 1 has |u| = q^(−1/2).", names: [], uses: [] },
+  { id: "T1", lane: "thm", title: "Ramanujan ⟺ annulus", sub: "theorem",
+    plain: "For q ≥ 2: IsRamanujan ⟺ the annulus form.",
+    proof: "B2 splits the zeros into ±1 and the quadratic factors; Q1 gives ⇒; Q2 and the eigenvalue bound give ⇐; Q3 handles |λ| = q+1.",
+    names: [], uses: ["B2", "Q1", "Q2", "Q3", "A1", "D1", "L2"] },
+  { id: "T2", lane: "thm", title: "Annulus ⟺ RH", sub: "theorem",
+    plain: "The annulus form ⟺ SatisfiesRiemannHypothesis.", proof: "C1–C3.", names: [], uses: ["C1", "C2", "C3", "A1", "D2"] },
+  { id: "T3", lane: "thm", title: "Ihara's theorem", sub: "main theorem",
+    plain: "For q ≥ 2: IsRamanujan q G ⟺ SatisfiesRiemannHypothesis q G.", proof: "T1 and T2.", names: [], uses: ["T1", "T2"] }
+];
+var PHASES = [
+  { n: "1", t: "Real quadratics", nodes: ["Q1", "Q3", "Q2"], why: "Pure algebra about one quadratic: the best place to practise the Mathlib style (nlinarith, linear_combination, push Not)." },
+  { n: "2", t: "Complex powers", nodes: ["C1", "C2", "C3"], why: "General facts about q^(−s); short proofs from Mathlib lemmas." },
+  { n: "3", t: "Bridge to TauCeti", nodes: ["B1", "B2"], why: "Move TauCeti's real factorisation to complex u." },
+  { n: "4", t: "Definitions, then the main theorem first", nodes: ["D1", "D2", "A1", "T3"], why: "State T3 with T1 and T2 as sorry: the structure of the proof becomes visible early." },
+  { n: "5", t: "The two halves", nodes: ["T1", "T2"], why: "Fill the two sorrys. Stretch goal: an example, K₄ (q = 2) is Ramanujan." }
+];
+
+var byId = {};
+NODES.forEach(function (n) { byId[n.id] = n; });
+var users = {};
+NODES.forEach(function (n) { n.uses.forEach(function (u) { (users[u] = users[u] || []).push(n.id); }); });
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+/* ---- layout ---- */
+var W = 980, laneH = 92, boxW = 158, boxH = 44, top = 26, left = 130;
+var pos = {};
+LANES.forEach(function (lane, li) {
+  var row = NODES.filter(function (n) { return n.lane === lane.id; });
+  var gap = (W - left) / (row.length + 1);
+  row.forEach(function (n, i) { pos[n.id] = { x: left + gap * (i + 1) - 20, y: top + li * laneH + 40 }; });
+});
+var H = top + LANES.length * laneH + 10;
+var sel = null;
+
+function drawGraph() {
+  var svg = document.getElementById("graph");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var ins = sel ? byId[sel].uses : [], outs = sel ? (users[sel] || []) : [];
+  var out = "";
+  LANES.forEach(function (lane, li) {
+    var y = top + li * laneH;
+    out += '<line class="laneLine" x1="8" x2="' + (W - 8) + '" y1="' + (y + 4) + '" y2="' + (y + 4) + '"/>';
+    out += '<text class="lane" x="12" y="' + (y + 18) + '">' + esc(lane.name) + "</text>";
+  });
+  NODES.forEach(function (n) {
+    n.uses.forEach(function (u) {
+      var a = pos[u], b = pos[n.id];
+      var cls = "edge" + (sel === n.id ? " in" : "") + (sel === u ? " out" : "");
+      var my = (a.y + b.y) / 2;
+      out += '<path class="' + cls + '" d="M' + a.x + "," + (a.y + boxH / 2) + " C" + a.x + "," + my + " " + b.x + "," + my + " " + b.x + "," + (b.y - boxH / 2) + '"/>';
+    });
+  });
+  NODES.forEach(function (n) {
+    var p = pos[n.id];
+    var cls = "node" + (n.lib ? " lib" : "") + (n.def ? " def" : "") + (sel === n.id ? " sel" : "") +
+      (ins.indexOf(n.id) >= 0 ? " in" : "") + (outs.indexOf(n.id) >= 0 ? " out" : "");
+    out += '<g class="' + cls + '" tabindex="0" role="button" data-id="' + n.id + '" aria-label="' + esc(n.id + " " + n.title) + '">' +
+      '<rect x="' + (p.x - boxW / 2) + '" y="' + (p.y - boxH / 2) + '" width="' + boxW + '" height="' + boxH + '"/>' +
+      '<text x="' + p.x + '" y="' + (p.y - 3) + '" text-anchor="middle">' + esc(n.title) + "</text>" +
+      '<text class="sub" x="' + p.x + '" y="' + (p.y + 13) + '" text-anchor="middle">' + esc(n.id + " · " + n.sub) + "</text></g>";
+  });
+  svg.innerHTML = out;
+}
+
+function drawPanel() {
+  var el = document.getElementById("panel");
+  if (!sel) {
+    el.innerHTML = '<span class="eyebrow">Detail</span><h3>Pick a node</h3><p>Each node is one definition or lemma. The panel shows the statement in words, the proof idea, the Mathlib and TauCeti names, and which guide example prepares it.</p><p>Start with <button class="linkbtn" data-open="Q1">Q1</button>, or open the main theorem <button class="linkbtn" data-open="T3">T3</button>.</p>';
+  } else {
+    var n = byId[sel];
+    var chips = function (ids) { return ids.length ? ids.map(function (i) { return '<button data-open="' + i + '">' + i + "</button>"; }).join("") : "—"; };
+    el.innerHTML = '<span class="eyebrow">' + esc(n.id + " · " + n.sub) + "</span><h3>" + esc(n.title) + "</h3>" +
+      "<p>" + esc(n.plain) + "</p>" +
+      (n.proof ? '<div class="k">Proof idea</div><p>' + esc(n.proof) + "</p>" : "") +
+      (n.names.length ? '<div class="k">Names</div><p>' + n.names.map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(" ") + "</p>" : "") +
+      (n.guide ? '<div class="k">Guide 01</div><p>examples ' + esc(n.guide) + "</p>" : "") +
+      '<div class="k">Uses</div><p class="chips">' + chips(n.uses) + "</p>" +
+      '<div class="k">Used by</div><p class="chips">' + chips(users[n.id] || []) + "</p>";
+  }
+}
+
+function select(id) { sel = id; drawGraph(); drawPanel(); }
+
+function drawPhases() {
+  document.getElementById("phases").innerHTML = PHASES.map(function (ph) {
+    return '<div class="phase"><div class="n">' + ph.n + '</div><div><h3 style="margin:0 0 4px;font-size:17px">' + esc(ph.t) +
+      '</h3><p style="margin:0 0 6px">' + esc(ph.why) + '</p><p class="chips" style="margin:0">' +
+      ph.nodes.map(function (i) { return '<button data-open="' + i + '">' + i + " · " + esc(byId[i].title) + "</button>"; }).join("") + "</p></div></div>";
+  }).join("");
+}
+
+var TABS = ["overview", "architecture", "path", "work"];
+function showTab(t) {
+  TABS.forEach(function (x) {
+    document.getElementById("sheet-" + x).hidden = x !== t;
+    document.getElementById("tab-" + x).setAttribute("aria-selected", x === t ? "true" : "false");
+  });
+  try { localStorage.setItem("graphrh-tab", t); } catch (e) {}
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-tab]"); if (t) { showTab(t.getAttribute("data-tab")); return; }
+  var o = e.target.closest("[data-open]"); if (o) { showTab("architecture"); select(o.getAttribute("data-open")); return; }
+  var g = e.target.closest(".node"); if (g) { select(g.getAttribute("data-id")); }
+});
+document.addEventListener("keydown", function (e) {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("node")) {
+    e.preventDefault(); select(e.target.getAttribute("data-id"));
+  }
+});
+document.getElementById("themeBtn").addEventListener("click", function () {
+  var r = document.documentElement;
+  var dark = r.getAttribute("data-theme") ? r.getAttribute("data-theme") === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  r.setAttribute("data-theme", dark ? "light" : "dark");
+});
+
+drawGraph(); drawPanel(); drawPhases();
+var start = "overview";
+try { start = localStorage.getItem("graphrh-tab") || "overview"; } catch (e) {}
+if (TABS.indexOf(start) < 0) start = "overview";
+if (location.hash && TABS.indexOf(location.hash.slice(1)) >= 0) start = location.hash.slice(1);
+showTab(start);
+})();
+</script>
+</body>
+</html>

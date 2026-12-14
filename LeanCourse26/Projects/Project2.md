@@ -4,9 +4,9 @@
 
 Please fill out the following. Fill in the project topic once you have decided.
 ```
-First & last name student 1:
-First & last name student 2 (optional):
-Project topic:
+First & last name student 1: Jiadong Han
+First & last name student 2 (optional): -
+Project topic: The Riemann hypothesis for regular graphs (Ihara's theorem: Ramanujan iff RH for the Ihara zeta function), building on TauCeti
 ```
 
 ## Project Description

@@ -42,3 +42,8 @@ docs/_includes/sorries.md
 *.synctex.gz
 *.synctex.gz(busy)
 *.pdfsync
+
+## Machine-local tutoring hooks
+/.course-policy/
+/.codex/hooks.json
+/.claude/settings.local.json

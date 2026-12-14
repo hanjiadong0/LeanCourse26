@@ -1,21 +1,18 @@
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build_project:
     runs-on: ubuntu-latest
-    name: Build project
+    name: Build LeanCourse26
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+      - uses: leanprover/lean-action@434f25c2f80ded67bba02502ad3a86f25db50709
         with:
-          fetch-depth: 0
-
-      - name: Install elan
-        run: curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-
-      - name: Get cache
-        run: ~/.elan/bin/lake -Kenv=dev exe cache get || true
-
-      - name: Build project
-        run: ~/.elan/bin/lake -Kenv=dev build LeanCourse
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: true
+          build: true

@@ -1,0 +1,10 @@
+{
+  "folders": [{ "name": "LeanCourse26", "path": "." }],
+  "settings": {
+    "chat.disableAIFeatures": true,
+    "[lean4]": { "editor.inlineSuggest.enabled": false },
+    "workbench.editorAssociations": { "*.pdf": "pdf.preview" },
+    "files.exclude": { "**/.lake": true },
+    "search.exclude": { "**/.lake": true }
+  }
+}

@@ -1,0 +1,1519 @@
+<meta charset="utf-8">
+<title>Iwasawa GL(n) Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: one drafting sheet. A title block on top, five tabbed sheets below.
+   The architecture sheet is a lane diagram (dependencies flow downward) with a detail panel on the right. */
+:root {
+  --bg: #edf1f5;
+  --surface: #fbfcfd;
+  --surface-2: #f1f5f9;
+  --ink: #13263b;
+  --muted: #55677a;
+  --line: #c3cfda;
+  --grid: rgba(19, 38, 59, 0.045);
+  --accent: #1d5aa6;
+  --accent-soft: rgba(29, 90, 166, 0.10);
+  --up: #b06a00;
+  --down: #0b7770;
+  --mathlib: #1e6a3c;
+  --mathlib-soft: rgba(30, 106, 60, 0.12);
+  --ready: #1d5aa6;
+  --wait: #8a97a5;
+  --done: #2e9a52;
+  --done-soft: rgba(46, 154, 82, 0.18);
+  --font-ui: "IBM Plex Sans Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-text: "STIX Two Text", "Cambria", "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b2747; --surface: #0f3156; --surface-2: #0d2c4e; --ink: #e6effa; --muted: #a8bed6;
+    --line: #36597f; --grid: rgba(230, 239, 250, 0.055); --accent: #8ec5ff; --accent-soft: rgba(142, 197, 255, 0.14);
+    --up: #f3b54a; --down: #5ed3c6; --mathlib: #74d496; --mathlib-soft: rgba(116, 212, 150, 0.15);
+    --ready: #8ec5ff; --wait: #7f96ae; --done: #7fe0a0; --done-soft: rgba(127, 224, 160, 0.2);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b2747; --surface: #0f3156; --surface-2: #0d2c4e; --ink: #e6effa; --muted: #a8bed6;
+  --line: #36597f; --grid: rgba(230, 239, 250, 0.055); --accent: #8ec5ff; --accent-soft: rgba(142, 197, 255, 0.14);
+  --up: #f3b54a; --down: #5ed3c6; --mathlib: #74d496; --mathlib-soft: rgba(116, 212, 150, 0.15);
+  --ready: #8ec5ff; --wait: #7f96ae; --done: #7fe0a0; --done-soft: rgba(127, 224, 160, 0.2);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.55;
+}
+.wrap {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 56px;
+}
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.82em; }
+.ui { font-family: var(--font-ui); }
+.eyebrow {
+  font-family: var(--font-ui); font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+.math { font-family: var(--font-text); font-style: normal; white-space: nowrap; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Title block */
+.titleblock {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px;
+  border: 1.5px solid var(--ink); background: var(--surface);
+}
+.tb-main { padding: 18px 20px; display: grid; gap: 8px; min-width: 0; }
+.tb-main h1 { font-family: var(--font-ui); font-weight: 600; font-size: clamp(26px, 4vw, 40px); line-height: 1.1; letter-spacing: 0.01em; }
+.tb-main .sub { font-size: 18px; color: var(--muted); max-width: 62ch; }
+.tb-meta { border-left: 1.5px solid var(--ink); display: grid; grid-template-columns: auto auto; font-family: var(--font-ui); font-size: 13.5px; min-width: 0; }
+.tb-meta div { padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.tb-meta div:nth-child(odd) { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11.5px; padding-top: 8px; }
+.tb-meta div:nth-last-child(-n+2) { border-bottom: 0; }
+.ai-tag { display: inline-block; font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border: 1px solid var(--up); color: var(--up); }
+@media (max-width: 760px) {
+  .titleblock { grid-template-columns: 1fr; gap: 0; }
+  .tb-meta { border-left: 0; border-top: 1.5px solid var(--ink); }
+}
+
+/* Tabs and search */
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; }
+.tabs { display: flex; gap: 0; border: 1.5px solid var(--ink); background: var(--surface); overflow-x: auto; max-width: 100%; }
+.tab { font-family: var(--font-ui); font-size: 15px; font-weight: 500; padding: 8px 16px; border: 0; background: transparent; cursor: pointer; white-space: nowrap; border-right: 1px solid var(--line); }
+.tab:last-child { border-right: 0; }
+@media (max-width: 600px) { .tabs { flex-wrap: wrap; overflow-x: visible; } .tab { flex: 1 1 auto; border-bottom: 1px solid var(--line); } }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+.search { position: relative; flex: 1 1 320px; max-width: 520px; min-width: 0; }
+.search input {
+  width: 100%; font-family: var(--font-ui); font-size: 15.5px; padding: 9px 12px;
+  border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink);
+}
+.search input::placeholder { color: var(--muted); }
+.results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; background: var(--surface); border: 1.5px solid var(--ink); max-height: 420px; overflow: auto; }
+.result { display: grid; gap: 2px; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; cursor: pointer; }
+.result:hover, .result:focus-visible { background: var(--accent-soft); }
+.result .r-top { font-family: var(--font-ui); font-size: 14.5px; font-weight: 600; }
+.result .r-snip { font-size: 14px; color: var(--muted); }
+.result .r-kind { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { font-family: var(--font-ui); font-size: 13.5px; padding: 3px 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+
+.sheet { margin-top: 18px; }
+[hidden] { display: none !important; }
+.card { background: var(--surface); border: 1px solid var(--line); padding: 18px 20px; }
+.section-title { font-family: var(--font-ui); font-size: 22px; font-weight: 600; margin-bottom: 10px; }
+.lead { font-size: 18.5px; max-width: 68ch; }
+.prose { max-width: 70ch; display: grid; gap: 10px; }
+
+/* Overview */
+.hero { display: grid; gap: 16px; padding: 22px 20px 20px; background: var(--surface); border: 1px solid var(--line); }
+.formula { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 18px; }
+.factor { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.factor .sym { font-family: var(--font-text); font-size: 40px; line-height: 1; font-style: italic; }
+.factor .cap { font-family: var(--font-ui); font-size: 13px; color: var(--muted); text-align: center; max-width: 16ch; }
+.op { font-family: var(--font-text); font-size: 34px; padding-bottom: 34px; color: var(--muted); }
+.glyph { color: var(--ink); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.step { background: var(--surface); border: 1px solid var(--line); padding: 14px 14px 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.step .n { font-family: var(--font-ui); font-weight: 600; font-size: 13px; letter-spacing: 0.1em; color: var(--accent); }
+.step h3 { font-family: var(--font-ui); font-size: 17px; font-weight: 600; }
+.step p { font-size: 15.5px; }
+.step .glyphs { display: flex; gap: 6px; align-items: center; font-family: var(--font-text); }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+@media (max-width: 980px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 4px; font-family: var(--font-ui); }
+.stat b { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; display: block; line-height: 1.1; }
+.stat span { font-size: 13px; color: var(--muted); }
+.gloss { display: grid; grid-template-columns: minmax(120px, 0.32fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); }
+.gloss dt, .gloss dd { margin: 0; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
+.gloss dt { font-family: var(--font-ui); font-weight: 600; font-size: 15px; }
+.gloss dd { font-size: 15.5px; }
+@media (max-width: 560px) { .gloss { grid-template-columns: 1fr; } .gloss dt { border-bottom: 0; padding-bottom: 0; } }
+
+/* Architecture */
+.arch { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+@media (max-width: 1240px) { .arch { grid-template-columns: 1fr; } }
+.arch-tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-ui); font-size: 13.5px; color: var(--muted); align-items: center; }
+.sw { display: inline-block; width: 22px; height: 13px; vertical-align: -2px; margin-right: 5px; border: 1.5px solid var(--wait); background: var(--surface); }
+.sw.ml { border-color: var(--mathlib); background: var(--mathlib-soft); }
+.sw.rd { border-color: var(--ready); }
+.sw.wt { border-style: dashed; }
+.sw.dn { border-color: var(--done); background: var(--done-soft); }
+.sw.pill { border-radius: 7px; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); }
+.seg button { font-family: var(--font-ui); font-size: 14px; padding: 4px 12px; border: 0; background: var(--surface); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.graph-box { background: var(--surface); border: 1px solid var(--line); overflow-x: auto; }
+.graph-box svg { display: block; width: 100%; min-width: 780px; height: auto; }
+.lane-label { font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; fill: var(--muted); }
+.lane-note { font-family: var(--font-ui); font-size: 12px; fill: var(--muted); }
+.lane-rule { stroke: var(--line); stroke-dasharray: 2 4; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.edge.up { stroke: var(--up); stroke-width: 2; }
+.edge.down { stroke: var(--down); stroke-width: 2; }
+.edge.dim { opacity: 0.12; }
+.node { cursor: pointer; }
+.node rect { fill: var(--surface); stroke: var(--wait); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.node.ready rect { stroke: var(--ready); stroke-dasharray: none; }
+.node.mathlib rect { fill: var(--mathlib-soft); stroke: var(--mathlib); stroke-dasharray: none; }
+.node.done rect { fill: var(--done-soft); stroke: var(--done); stroke-dasharray: none; }
+.node.main rect { stroke-width: 2.6; }
+.node .t { font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.node .i { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.node.hit rect { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+.node.anc rect { stroke: var(--up); stroke-width: 2.4; stroke-dasharray: none; }
+.node.desc rect { stroke: var(--down); stroke-width: 2.4; stroke-dasharray: none; }
+.node.sel rect { stroke: var(--accent); stroke-width: 3.2; stroke-dasharray: none; fill: var(--accent-soft); }
+.node.dim { opacity: 0.3; }
+.node:focus-visible { outline: none; }
+.node:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+.mk-n { fill: var(--line); } .mk-u { fill: var(--up); } .mk-d { fill: var(--down); }
+.graph-hint { font-family: var(--font-ui); font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+
+.list { display: grid; gap: 14px; }
+.list-lane h3 { font-family: var(--font-ui); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.list-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.li { text-align: left; padding: 8px 10px; background: var(--surface); border: 1.5px dashed var(--wait); cursor: pointer; display: grid; gap: 1px; }
+.li.ready { border-style: solid; border-color: var(--ready); }
+.li.mathlib { border-style: solid; border-color: var(--mathlib); background: var(--mathlib-soft); }
+.li.done { border-style: solid; border-color: var(--done); background: var(--done-soft); }
+.li.sel { outline: 2px solid var(--accent); }
+.li b { font-family: var(--font-ui); font-size: 15px; }
+.li span { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1.5px solid var(--ink); padding: 16px 18px 18px; display: grid; gap: 12px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow: auto; min-width: 0; }
+@media (max-width: 1240px) { .panel { position: static; max-height: none; } }
+.p-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-family: var(--font-ui); font-size: 13px; }
+.kind { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pid { font-family: var(--font-mono); font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); }
+.pill { font-family: var(--font-ui); font-size: 12px; font-weight: 600; padding: 1px 8px; border: 1.5px solid currentColor; }
+.pill.mathlib { color: var(--mathlib); }
+.pill.ready { color: var(--ready); }
+.pill.wait { color: var(--wait); }
+.pill.done { color: var(--done); }
+.panel h3 { font-family: var(--font-ui); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.panel .plain { font-size: 17px; }
+.box { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 8px 12px; font-size: 16px; }
+.box .lbl, .lbl { display: block; font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.proof { margin: 0; padding-left: 22px; display: grid; gap: 5px; font-size: 16px; }
+.meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 15px; }
+.meta dt { font-family: var(--font-ui); font-size: 13px; color: var(--muted); padding-top: 2px; }
+.meta dd { margin: 0; }
+.deps { display: flex; flex-wrap: wrap; gap: 5px; }
+.dep { font-family: var(--font-mono); font-size: 12px; padding: 2px 7px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
+.dep:hover { border-color: var(--accent); }
+.dep.ml { border-color: var(--mathlib); }
+.names { display: grid; gap: 3px; }
+.names a { font-family: var(--font-mono); font-size: 12.5px; word-break: break-all; }
+.panel code { overflow-wrap: anywhere; }
+.hintbox { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.hint { border: 1px solid var(--up); padding: 8px 12px; font-size: 15.5px; }
+.hint .lbl { color: var(--up); }
+.btn { font-family: var(--font-ui); font-size: 14.5px; font-weight: 500; padding: 6px 12px; border: 1.5px solid var(--ink); background: var(--surface); cursor: pointer; justify-self: start; }
+.btn:hover { background: var(--ink); color: var(--surface); }
+.empty { color: var(--muted); font-size: 16px; }
+
+/* Concept map */
+.cmap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .cmap { grid-template-columns: 1fr; } }
+.cm-box { background: var(--surface); border: 1px solid var(--line); overflow-x: auto; }
+.cm-box svg { display: block; width: 100%; min-width: 700px; height: auto; }
+.cm-edge { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+.cm-edge.dash { stroke-dasharray: 6 4; stroke: var(--up); }
+.cm-lab { font-family: var(--font-ui); font-size: 12.5px; fill: var(--muted); }
+.cm-labbg { fill: var(--surface); }
+.cm-node { cursor: pointer; }
+.cm-node rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.cm-node.center rect { stroke-width: 2.6; fill: var(--accent-soft); }
+.cm-node.sel rect { stroke: var(--accent); stroke-width: 3; }
+.cm-node:focus-visible { outline: none; }
+.cm-node:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+.cm-node text { font-family: var(--font-text); font-size: 17px; fill: var(--ink); }
+.cm-node .sm { font-family: var(--font-ui); font-size: 11.5px; fill: var(--muted); }
+
+/* Learning path */
+.phases { display: grid; gap: 12px; }
+.phase { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; }
+.phase .pn { font-family: var(--font-ui); font-weight: 600; font-size: 30px; color: var(--accent); line-height: 1; }
+.phase .pn small { display: block; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.phase h3 { font-family: var(--font-ui); font-size: 19px; font-weight: 600; }
+.phase .row { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15.5px; margin-top: 4px; }
+.progress { height: 6px; background: var(--surface-2); border: 1px solid var(--line); margin-top: 8px; max-width: 360px; }
+.progress i { display: block; height: 100%; background: var(--done); width: 0; }
+.start { border: 2px solid var(--accent); }
+@media (max-width: 560px) { .phase { grid-template-columns: 1fr; gap: 6px; } }
+
+table.t { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+table.t th, table.t td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-ui); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+.foot { margin-top: 26px; font-family: var(--font-ui); font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .node rect, .li, .cm-node rect { transition: stroke 0.15s, fill 0.15s, opacity 0.15s; }
+}
+</style>
+
+<div class="wrap">
+  <div style="border:2px solid #b7791f;background:rgba(183,121,31,.08);padding:10px 14px;margin-bottom:14px;font:14px/1.5 system-ui,sans-serif">
+    <b>30 November 2026: the course project changed.</b> Project 2 is now <b>the Riemann hypothesis for regular graphs</b> (Ihara's theorem) on top of TauCeti.
+    Open its blueprint: <a href="../../GraphRH/blueprint.html">GraphRH/blueprint.html</a>. TauCeti already contains the Iwasawa decomposition (<code>TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Iwasawa.lean</code>), so this sheet is archived (30 November 2026) and will be deleted later.
+  </div>
+  <header class="titleblock">
+    <div class="tb-main">
+      <span class="eyebrow">LeanCourse26 · Project 2 · Blueprint</span>
+      <h1>Iwasawa decomposition of GL(n, ℝ)</h1>
+      <p class="sub">Every invertible real matrix is <span class="math"><i>z</i> · <i>k</i> · <i>d</i></span>: a point of the generalized upper half-plane, an orthogonal matrix, and a scalar. The first factor is unique. This sheet plans the formalization in Lean, piece by piece.</p>
+      <p><span class="ai-tag">AI draft v2.3 · no Lean proofs</span></p>
+    </div>
+    <div class="tb-meta" aria-label="Title block">
+      <div>Owner</div><div>Han (writes all Lean)</div>
+      <div>Drawn by</div><div>Claude Code, AI draft</div>
+      <div>Date</div><div>2026-10-19 · updated 2026-11-30</div>
+      <div>Source</div><div>Goldfeld §1.2, Prop. 1.2.6</div>
+      <div>Checked on</div><div>Mathlib v4.35.0-rc3</div>
+      <div>Sheet</div><div>A-02 rev. 3 (first project: Cholesky route L-03; frame engine E1–E14 later)</div>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Blueprint sheets">
+      <button class="tab" role="tab" id="tab-overview" data-tab="overview">Overview</button>
+      <button class="tab" role="tab" id="tab-architecture" data-tab="architecture">Architecture</button>
+      <button class="tab" role="tab" id="tab-concepts" data-tab="concepts">Concept map</button>
+      <button class="tab" role="tab" id="tab-path" data-tab="path">Learning path</button>
+      <button class="tab" role="tab" id="tab-work" data-tab="work">How we work</button>
+    </div>
+    <div class="search">
+      <label class="eyebrow" for="q" style="position:absolute;left:-9999px">Search the blueprint</label>
+      <input id="q" type="search" autocomplete="off" placeholder="Ask in plain words, e.g. “why is k orthogonal?”">
+      <div class="results" id="results" hidden></div>
+    </div>
+  </div>
+  <div class="chips" id="examples" aria-label="Example questions"></div>
+
+  <!-- OVERVIEW -->
+  <section class="sheet" id="sheet-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="hero">
+      <span class="eyebrow">The theorem (Goldfeld, Proposition 1.2.6)</span>
+      <div class="formula" id="formula"></div>
+      <p class="lead">For every <span class="math"><i>g</i> ∈ GL(<i>n</i>, ℝ)</span> there are <span class="math"><i>z</i> ∈ hⁿ</span>, <span class="math"><i>k</i> ∈ O(<i>n</i>)</span> and <span class="math"><i>d</i> ∈ Zₙ</span> with <span class="math"><i>g</i> = <i>z</i>·<i>k</i>·<i>d</i></span>. The factor <i>z</i> is unique. The factors <i>k</i> and <i>d</i> are unique up to the sign ±1.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card prose" style="margin-top:22px">
+      <h2 class="section-title">First project (plan L-03, 30 November 2026): G = K·B through Cholesky</h2>
+      <p>Before the full Proposition 1.2.6, the project proves the decomposition <span class="math"><i>g</i> = <i>k</i>·<i>R</i></span> (<i>k</i> unitary, <i>R</i> upper triangular) in two facts. (1) If <span class="math"><i>X</i>ᴴ<i>X</i> = <i>h</i>ᴴ<i>h</i></span> with <i>h</i> invertible, then <span class="math"><i>X</i>·<i>h</i>⁻¹</span> is orthonormal: <button class="linkish" data-open="LA2">A2</button>. (2) Cholesky: every positive definite matrix is <span class="math"><i>R</i>ᴴ<i>R</i></span>, built from Mathlib's LDL: <button class="linkish" data-open="LC7c">C7c</button>. Then <button class="linkish" data-open="LT1">T1</button> (rectangular frames) and <button class="linkish" data-open="LT2">T2</button> (G = K·B) follow in a few lines.</p>
+      <p class="ui" style="font-size:14px;color:var(--muted)">13 nodes in Mathlib style, over ℝ and ℂ, McCabe complexity 8 on the dependency graph. The full plan, with reuse, quality and complexity checks, is in <code>LDLPlan.md</code>. The four moves below are the later route to Goldfeld's form z·k·d.</p>
+    </div>
+
+    <h2 class="section-title" style="margin-top:22px">How the existence proof works, in four moves</h2>
+    <p class="prose">The order matters: each move uses the result of the move before it. Click a move to open its pieces in the architecture sheet.</p>
+    <div class="steps" id="steps"></div>
+
+    <div class="two">
+      <div class="card prose">
+        <h2 class="section-title">Why there is only one <i>z</i></h2>
+        <p>Suppose <span class="math"><i>z</i>·<i>k</i>·<i>d</i> = <i>z</i>′·<i>k</i>′·<i>d</i>′</span>. Move all triangular factors to the left and all orthogonal and scalar factors to the right. The left side is upper triangular with a positive diagonal. The right side is a scalar times an orthogonal matrix.</p>
+        <p>An orthogonal matrix that is also upper triangular with a positive diagonal must be the identity. That is the key lemma <button class="linkish" data-open="U1">U1</button>. The bottom-right entry 1 of every <i>z</i> ∈ hⁿ then fixes the scalar. So <span class="math"><i>z</i> = <i>z</i>′</span>.</p>
+      </div>
+      <div class="card prose">
+        <h2 class="section-title">Where n = 2 fits</h2>
+        <p>For <i>n</i> = 2, a point <span class="math"><i>z</i> = (<i>y</i> <i>x</i> ; 0 1)</span> of h² is the same as the point <span class="math"><i>x</i> + <i>i</i><i>y</i></span> of the classical upper half-plane ℍ.</p>
+        <p>The warm-up chapter shows a surprise: for <span class="math">det <i>g</i> &gt; 0</span>, the Iwasawa coordinates of <i>g</i> are exactly the point <span class="math"><i>g</i>·<i>i</i></span>. See <button class="linkish" data-open="W3">W3</button> and <button class="linkish" data-open="W4">W4</button>.</p>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="card prose">
+        <h2 class="section-title">Mathlib gives you</h2>
+        <p>The group GL(<i>n</i>, ℝ), the orthogonal group, triangular and diagonal matrices, positive definite matrices, and the LDL decomposition, which is the engine of the existence proof. It also gives quotient groups and group actions for the stretch goals.</p>
+        <p class="ui" style="font-size:14px;color:var(--muted)">Mathlib does not have the Iwasawa decomposition. Its file <code>GeneralLinearGroup/Basic.lean</code> has a TODO note that asks for it.</p>
+      </div>
+      <div class="card prose">
+        <h2 class="section-title">You build</h2>
+        <p>The vocabulary (Uₙ, Yₙ, hⁿ, Zₙ), a toolkit of small matrix lemmas, the factorization engine, the existence and uniqueness theorems, and then Proposition 1.2.6. The stretch goals are the quotient hⁿ ≃ GL(<i>n</i>, ℝ) ⧸ H and the action of GL(<i>n</i>, ℤ).</p>
+        <p class="ui" style="font-size:14px;color:var(--muted)">Each piece is a node in the architecture sheet. Each node has a plain-words statement, a proof in mathematics, Mathlib pointers and two hints.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2 class="section-title">Words you will meet</h2>
+      <dl class="gloss" id="gloss"></dl>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="sheet" id="sheet-architecture" role="tabpanel" aria-labelledby="tab-architecture" hidden>
+    <div class="arch-tools">
+      <div class="legend" aria-label="Legend">
+        <span><i class="sw ml"></i>In Mathlib</span>
+        <span><i class="sw rd"></i>Ready: all inputs exist</span>
+        <span><i class="sw wt"></i>Waiting for inputs</span>
+        <span><i class="sw dn"></i>Done in Lean</span>
+        <span><i class="sw"></i>Definition</span>
+        <span><i class="sw pill"></i>Lemma or theorem</span>
+      </div>
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-diagram" aria-pressed="true">Diagram</button>
+        <button id="v-list" aria-pressed="false">List</button>
+      </div>
+    </div>
+    <div class="arch">
+      <div style="min-width:0">
+        <div class="graph-box" id="graph-box"><svg id="graph" role="group" aria-label="Dependency diagram of the blueprint"></svg></div>
+        <div class="list" id="list" hidden></div>
+        <p class="graph-hint">Dependencies flow downward. Click a node: its inputs turn <span style="color:var(--up)">amber</span>, the pieces that need it turn <span style="color:var(--down)">teal</span>. Click <b>Prop. 1.2.6</b> to see its whole tree.</p>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- CONCEPT MAP -->
+  <section class="sheet" id="sheet-concepts" role="tabpanel" aria-labelledby="tab-concepts" hidden>
+    <p class="prose" style="margin-bottom:12px">This map shows the objects of the project and how they relate, in plain words. Click an object to read what it is and to jump to the blueprint nodes that use it.</p>
+    <div class="cmap">
+      <div class="cm-box"><svg id="cmap" role="group" aria-label="Concept map"></svg></div>
+      <aside class="panel" id="cpanel"></aside>
+    </div>
+  </section>
+
+  <!-- LEARNING PATH -->
+  <section class="sheet" id="sheet-path" role="tabpanel" aria-labelledby="tab-path" hidden>
+    <div class="card prose" style="margin-bottom:12px">
+      <h2 class="section-title">A path through the semester</h2>
+      <p>The phases follow the course. Start each phase after the lectures that teach its Lean tools. The lecture numbers refer to LeanCourse25; the WiSe 26/27 order can differ. LeanCourse26 has Lectures 1–2 and Assignment 1 so far.</p>
+      <p class="ui" style="font-size:14.5px;color:var(--muted)">Course dates: first exam on 3 February 2027. The project deadline is not published yet (LeanCourse25 used 6 February). The instructors must approve the topic first.</p>
+    </div>
+    <div class="phases" id="phases"></div>
+    <div class="card" style="margin-top:12px">
+      <h2 class="section-title">Lean tools and the lectures that teach them</h2>
+      <div class="tablewrap"><table class="t" id="tools"></table></div>
+    </div>
+  </section>
+
+  <!-- HOW WE WORK -->
+  <section class="sheet" id="sheet-work" role="tabpanel" aria-labelledby="tab-work" hidden>
+    <div class="two" style="margin-top:0">
+      <div class="card prose">
+        <h2 class="section-title">Who does what</h2>
+        <div class="tablewrap"><table class="t">
+          <tr><th>Who</th><th>Does</th></tr>
+          <tr><td>Han</td><td>Chooses the scope. Writes every Lean definition, statement and proof. Asks the instructors to approve the topic. Hands in the project.</td></tr>
+          <tr><td>Claude Code</td><td>Explains the mathematics and the Lean concepts. Gives one hint at a time. Runs <code>lake env lean</code> on Han’s file and reports the first error with its goal. Reviews.</td></tr>
+          <tr><td>Nobody</td><td>Copies code from the old LeanCourse25 attempt. Runs proof-search agents. Writes complete Lean proofs for Han.</td></tr>
+        </table></div>
+      </div>
+      <div class="card prose">
+        <h2 class="section-title">The course rule</h2>
+        <p>LeanCourse26 syllabus, page 2: any exercise or project that you hand in must be written by you. Using AI like a tutor is allowed: questions about a Lean concept or tactic, and hints. A complete proof from AI is not allowed.</p>
+        <p>This page follows that rule. It contains mathematics, Mathlib names, tactic names and hints. It contains no Lean proofs and no complete Lean definitions or statements for the project nodes. Some notes and hints show short Lean types or terms, for example the Lean name of GL(n, ℝ) in M1. You write every declaration yourself. A hint stays a hint: open the second hint only when the first one did not help.</p>
+      </div>
+    </div>
+    <div class="two">
+      <div class="card prose">
+        <h2 class="section-title">How to ask for help</h2>
+        <ol class="proof">
+          <li>Write your attempt in the Lean file. Put <code>sorry</code> where you are stuck.</li>
+          <li>Tell me the file and the node ID, for example “T1 in SL2.lean”.</li>
+          <li>I run <code>lake env lean</code> on the file and state the variables, the hypotheses and the goal at the first problem.</li>
+          <li>I give one hint. You write the next step.</li>
+        </ol>
+      </div>
+      <div class="card prose">
+        <h2 class="section-title">Facts for your AI statement</h2>
+        <p>LeanCourse25 asked for this in the project description: which AI tools you used, how you used them, and which parts the AI did (LeanCourse25 Projects/Project2.md). The LeanCourse26 syllabus does not state this rule yet. Check the LeanCourse26 project instructions when they appear. These are the facts so far:</p>
+        <ul class="proof">
+          <li>Claude Code drafted the blueprint (v1 Markdown and v2 interactive page, 19 October 2026). The draft contains the split into 31 project nodes, the mathematical statement of each node, the informal proofs based on Goldfeld §1.2, the Mathlib pointers, the suggested declaration names and two Lean hints for each project node.</li>
+          <li>A multi-agent review by Claude Code checked and corrected the draft on 19 October 2026 (v2.1). A real Lean #check confirmed every Mathlib name on the page.</li>
+          <li>The draft refers to the old LeanCourse25 Iwasawa files (see the note on U1). Han does not reuse code from those files.</li>
+          <li>On 26 November 2026 Claude Code added the frame-engine extension (EngineBlueprint.md, draft E-01, and the study guide Guides/Guide06Engine.lean), at Han’s request. A real Lean #check confirmed every Mathlib name. On 30 November 2026 it added the engine nodes E1–E14 to this page (rev. 2).</li>
+          <li>On 30 November 2026, at Han’s request, Claude Code replaced the first step with the shorter Cholesky route (LDLPlan.md, plan L-03: 13 nodes in Mathlib style, with reuse, quality and McCabe checks) and added it to this page as the first lane (rev. 3). Claude Code checked privately that the route compiles and passes #lint. That code is not shared.</li>
+          <li>Han chose the scope and reviews the blueprint.</li>
+          <li>Han writes all Lean definitions, statements and proofs. Claude Code type-checks Han’s files, reviews them and gives hints.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Mathlib names on this page were checked against the local Mathlib v4.35.0-rc3 on 2026-10-19; the names of the engine nodes E1–E14 on 2026-11-26; the names of the L-03 nodes on 2026-11-30. The documentation links open the newest Mathlib docs, where a name can differ. In Lean, <code>#check</code> is the final test. Goldfeld page numbers are book pages; in the local PDF copy, add 16.</p>
+</div>
+
+<script>
+(function () {
+"use strict";
+
+/* ---------- Data: lanes, nodes, concepts ---------- */
+var LANES = [
+  { id: "mathlib", name: "Mathlib foundation", note: "already proved in Mathlib", rows: [["M9", "M1", "M4", "M3", "M7"], ["M5", "M6", "M10", "M2", "M8"]] },
+  { id: "warm", name: "Warm-up · n = 2", note: "optional chapter · start here", rows: [["W1", "W2", "W3", "W4"]] },
+  { id: "vocab", name: "Vocabulary", note: "definitions", rows: [["D1", "D2", "D3", "D4"]] },
+  { id: "tool", name: "Toolkit", note: "small lemmas", rows: [["T1", "T2", "T3", "T5", "T4", "T6", "G1", "G2"], ["H1"]] },
+  { id: "engine", name: "Engine", note: "constructions and the key lemma", rows: [["U2", "U1", "F1", "F2", "F3", "F4"]] },
+  { id: "thm", name: "Theorems", note: "existence and uniqueness", rows: [["U5", "U3", "U4", "E"]] },
+  { id: "res", name: "Results", note: "main theorem and stretch goals", rows: [["THM", "Q1", "Q2", "Q3"]] },
+  { id: "chol", name: "First project · Cholesky route (L-03)", note: "start here · 13 Mathlib-style nodes · graph McCabe complexity 8", rows: [["LA1", "LA2"], ["LC1", "LC2", "LC3", "LC4", "LC5", "LC6"], ["LC7a", "LC7b", "LC7c"], ["LT1", "LT2"]] },
+  { id: "frame", name: "Frame engine (E-01, later)", note: "later extension for blocks and primes · T1 of L-03 is E6–E8", rows: [["E1", "E2", "E3", "E4", "E5"], ["E6", "E7", "E8"], ["E9", "E10", "E11"], ["E12", "E13", "E14"]] }
+];
+
+var NODES = [
+  /* ---- Mathlib foundation ---- */
+  { id: "M1", lane: "mathlib", kind: "Mathlib", g: "GL(n, ℝ)", title: "The general linear group GL(n, ℝ)",
+    plain: "The invertible real n × n matrices. They form a group under matrix multiplication.",
+    stmt: "GL(n, ℝ) = { g : det g ≠ 0 }. In Lean: <code>GL (Fin n) ℝ</code>.",
+    note: "An element <i>g</i> : <code>GL (Fin n) ℝ</code> is a unit. Its matrix is the coercion <code>(g : Matrix (Fin n) (Fin n) ℝ)</code>. The group inverse <i>g</i>⁻¹ is again an element of GL. <code>Matrix.GeneralLinearGroup.coe_mul</code>, <code>coe_one</code> and <code>coe_inv</code> move the coercion through products, the identity and inverses. To make an element of GL from a matrix with det ≠ 0, use <code>Matrix.GeneralLinearGroup.mkOfDetNeZero</code>.",
+    mathlib: ["Matrix.GeneralLinearGroup", "Matrix.GeneralLinearGroup.ext_iff", "Units.isUnit", "Matrix.GeneralLinearGroup.coe_mul", "Matrix.GeneralLinearGroup.coe_one", "Matrix.GeneralLinearGroup.coe_inv", "Matrix.GeneralLinearGroup.mkOfDetNeZero"], lectures: "11, 12, 13", goldfeld: "§1.2, p. 8", kw: "group invertible matrix already mathlib" },
+  { id: "M2", lane: "mathlib", kind: "Mathlib", g: "O(n)", title: "The orthogonal group O(n)",
+    plain: "Matrices that keep lengths and angles. The transpose of such a matrix is its inverse.",
+    stmt: "O(n) = { k : k·kᵀ = I }. Equivalently kᵀ·k = I.",
+    note: "In Mathlib, O(n) is a submonoid of matrices. So a product of two members is a member (<code>mul_mem</code>).",
+    mathlib: ["Matrix.orthogonalGroup", "Matrix.mem_orthogonalGroup_iff", "Matrix.mem_orthogonalGroup_iff'"], lectures: "11, 13", goldfeld: "p. 9", kw: "orthogonal rotation reflection already mathlib" },
+  { id: "M3", lane: "mathlib", kind: "Mathlib", g: "Triangular", title: "Triangular matrices",
+    plain: "Upper triangular: every entry below the diagonal is 0. Lower triangular: every entry above the diagonal is 0.",
+    stmt: "A is upper triangular when A<sub>ij</sub> = 0 for all j &lt; i.",
+    note: "Mathlib defines both through <code>Matrix.BlockTriangular</code>. Upper triangular is <code>BlockTriangular A id</code>. Lower triangular is <code>BlockTriangular A toDual</code>, with the reversed order.",
+    mathlib: ["Matrix.IsUpperTriangular", "Matrix.IsLowerTriangular", "Matrix.BlockTriangular.mul", "Matrix.blockTriangular_inv_of_blockTriangular", "Matrix.BlockTriangular.transpose", "Matrix.det_of_isUpperTriangular", "Matrix.blockTriangular_diagonal"], lectures: "13", goldfeld: "Def. 1.2.3, p. 10", kw: "upper lower triangular already mathlib" },
+  { id: "M4", lane: "mathlib", kind: "Mathlib", g: "Diagonals", title: "Diagonal and scalar matrices",
+    plain: "diagonal(v) has v₁, …, vₙ on the diagonal and 0 elsewhere. A scalar matrix is c·I. Scalar matrices are the center of GL(n, ℝ).",
+    stmt: "A·diagonal(v) multiplies column j of A by v<sub>j</sub>. diagonal(v)·A multiplies row i of A by v<sub>i</sub>.",
+    note: "<code>Matrix.inv_diagonal</code> gives (diagonal v)⁻¹ = diagonal v⁻¹ʳ. Here v⁻¹ʳ is Ring.inverse of the whole function v, not the entrywise inverse, and it is hard to calculate with. To show that diagonal(1/v₁, …, 1/vₙ) is the inverse, show diagonal(v)·diagonal(1/v) = I and use <code>Matrix.inv_eq_right_inv</code> (M7).",
+    mathlib: ["Matrix.diagonal", "Matrix.diagonal_mul_diagonal", "Matrix.diagonal_transpose", "Matrix.inv_diagonal", "Matrix.det_diagonal", "Matrix.mul_diagonal", "Matrix.diagonal_mul", "Matrix.isDiag_iff_diagonal_diag", "Matrix.scalar", "Matrix.smul_mul", "Matrix.mul_smul", "Matrix.GeneralLinearGroup.center_eq_range_scalar"], lectures: "13", goldfeld: "p. 9", kw: "diagonal scalar center already mathlib" },
+  { id: "M5", lane: "mathlib", kind: "Mathlib", g: "Pos. definite", title: "Positive definite matrices",
+    plain: "A symmetric matrix S is positive definite when vᵀ·S·v > 0 for every vector v ≠ 0.",
+    stmt: "Mathlib: <code>Matrix.PosDef S</code>.",
+    note: "Mathlib states these facts with the conjugate transpose Aᴴ, because they also hold over ℂ. Over ℝ, Aᴴ = Aᵀ (<code>conjTranspose_eq_transpose_of_trivial</code>).",
+    mathlib: ["Matrix.PosDef", "Matrix.PosDef.mul_conjTranspose_self", "Matrix.PosDef.inv", "Matrix.PosDef.diag_pos", "Matrix.IsUnit.posDef_star_right_conjugate_iff", "Matrix.vecMul_injective_of_isUnit", "Matrix.conjTranspose_eq_transpose_of_trivial", "Matrix.star_eq_conjTranspose"], lectures: "13", goldfeld: "p. 11 (“g·ᵗg is a positive definite non-singular matrix”)", kw: "positive definite gram already mathlib" },
+  { id: "M6", lane: "mathlib", kind: "Mathlib", g: "LDL", title: "The LDL decomposition",
+    plain: "For every positive definite S there is a lower triangular invertible matrix P such that P·S·Pᵀ is diagonal. This is the engine of the existence proof.",
+    stmt: "Every LDL name takes the proof hS : S.PosDef as its explicit argument, not the matrix S. P := LDL.lowerInv hS is lower triangular, and the instance LDL.invertibleLowerInv makes it invertible. D := LDL.diag hS = diagonal(LDL.diagEntries hS), and D = P·S·Pᴴ. Mathlib also has R := LDL.lower hS = P⁻¹. It is lower triangular, and R·D·Rᴴ = S.",
+    note: "Mathlib builds P with the Gram–Schmidt process. Goldfeld solves the same problem by hand in (1.2.7).",
+    mathlib: ["LDL.lowerInv", "LDL.isLowerTriangular_lowerInv", "LDL.invertibleLowerInv", "LDL.diag", "LDL.diagEntries", "LDL.diag_eq_lowerInv_conj", "LDL.lower", "LDL.isLowerTriangular_lower", "LDL.lower_conj_diag"], lectures: "13", goldfeld: "(1.2.7), p. 11", kw: "ldl cholesky factorization triangular already mathlib engine" },
+  { id: "M7", lane: "mathlib", kind: "Mathlib", g: "Inverse, ᵀ, √", title: "Inverse, transpose and square-root rules",
+    plain: "The everyday algebra: (AB)ᵀ = BᵀAᵀ, (A⁻¹)ᵀ = (Aᵀ)⁻¹, (AB)⁻¹ = B⁻¹A⁻¹, A·B = I gives A⁻¹ = B, and (√a)² = a for a ≥ 0.",
+    stmt: "Matrix entries of a product: (AB)<sub>ij</sub> = Σ<sub>k</sub> A<sub>ik</sub>B<sub>kj</sub>.",
+    note: "In Lean, A⁻¹ exists for every square matrix. When det A is not a unit, Mathlib sets A⁻¹ = 0 (<code>Matrix.nonsing_inv_apply_not_isUnit</code>). So every rule that cancels A·A⁻¹ needs a proof that A is invertible. Mathlib uses three forms of this proof: <code>IsUnit A</code>, <code>IsUnit A.det</code> and an instance <code>Invertible A</code>. <code>Matrix.mul_nonsing_inv</code> and <code>Matrix.nonsing_inv_mul</code> need <code>IsUnit A.det</code>, and <code>Matrix.isUnit_iff_isUnit_det</code> converts <code>IsUnit A</code> into it. <code>Matrix.blockTriangular_inv_of_blockTriangular</code> (T2) needs the instance; <code>Matrix.invertibleOfIsUnitDet</code> makes it from <code>IsUnit A.det</code>, and <code>haveI</code> adds it to the context. Choose one form for your own statements and prove the conversions once.",
+    mathlib: ["Matrix.mul_apply", "Matrix.transpose_mul", "Matrix.transpose_nonsing_inv", "Matrix.mul_inv_rev", "Matrix.mul_nonsing_inv", "Matrix.nonsing_inv_mul", "Matrix.inv_eq_right_inv", "Matrix.nonsing_inv_apply_not_isUnit", "Matrix.isUnit_iff_isUnit_det", "Matrix.invertibleOfIsUnitDet", "isUnit_of_invertible", "Matrix.isUnit_nonsing_inv_iff", "Matrix.isUnit_transpose", "Real.sqrt", "Real.sq_sqrt", "Real.sqrt_pos"], lectures: "1, 2, 6, 12, 13", goldfeld: "—", kw: "inverse transpose square root sqrt algebra already mathlib" },
+  { id: "M8", lane: "mathlib", kind: "Mathlib", g: "Quotients", title: "Quotient groups and actions",
+    plain: "G ⧸ H is the set of left cosets g·H. A group acts on its own coset space by left multiplication. An action can be moved along a bijection and pulled back along a homomorphism.",
+    stmt: "(a : G ⧸ H) = b ↔ a⁻¹·b ∈ H.",
+    mathlib: ["QuotientGroup.eq", "MulAction.quotient", "MulAction.left_quotientAction", "Equiv.mulAction", "Equiv.ofBijective", "MulAction.compHom", "Matrix.GeneralLinearGroup.map"], lectures: "11, 13", goldfeld: "Prop. 1.2.10, p. 14", kw: "quotient coset action already mathlib" },
+  { id: "M9", lane: "mathlib", kind: "Mathlib", g: "2×2 tools", title: "Tools for 2 × 2 matrices",
+    plain: "Lemmas that turn a 2 × 2 matrix into its four entries, so that ring and field_simp can calculate.",
+    stmt: "A = !![A 0 0, A 0 1; A 1 0, A 1 1] and det A = A₀₀A₁₁ − A₀₁A₁₀.",
+    note: "<code>UpperHalfPlane.coe_smul</code> gives σ g applied to (a z + b)/(c z + d). σ g is the identity when det g &gt; 0 and complex conjugation when det g &lt; 0. When det g &gt; 0, <code>UpperHalfPlane.coe_smul_of_det_pos</code> gives num g z / denom g z directly, with num g z = a·z + b and denom g z = c·z + d.",
+    mathlib: ["Matrix.eta_fin_two", "Matrix.mul_fin_two", "Matrix.det_fin_two", "Fin.sum_univ_two", "Complex.ext_iff", "Complex.div_re", "Complex.div_im", "UpperHalfPlane.coe_smul", "UpperHalfPlane.coe_smul_of_det_pos", "UpperHalfPlane.num", "UpperHalfPlane.denom", "UpperHalfPlane.toSL2R"], lectures: "1, 2, 13", goldfeld: "p. 11", kw: "2x2 two by two matrix entries already mathlib" },
+  { id: "M10", lane: "mathlib", kind: "Mathlib", g: "Gram–Schmidt", title: "Gram–Schmidt (alternative engine)",
+    plain: "The QR form: write the columns of an invertible matrix A in the Gram–Schmidt orthonormal basis. Then A = Q·R with Q orthogonal and R upper triangular. The orthogonal factor is on the left. Apply this to A := g⁻¹: then g = R⁻¹·Qᵀ, which gives F2 directly. Apply it to A := hᵀ to replace only F1: then h = Rᵀ·Qᵀ.",
+    stmt: "Let E be an inner product space (for matrix columns use EuclideanSpace ℝ (Fin n), not Fin n → ℝ). Let h prove finrank E = card ι, and let f : ι → E. Then the coefficients of f in the basis gramSchmidtOrthonormalBasis h f form an upper triangular matrix.",
+    mathlib: ["InnerProductSpace.gramSchmidtOrthonormalBasis_inv_isUpperTriangular", "OrthonormalBasis.toMatrix_orthonormalBasis_mem_orthogonal"], lectures: "13", goldfeld: "—", kw: "gram schmidt qr orthonormal alternative already mathlib" },
+
+  /* ---- Warm-up n = 2 ---- */
+  { id: "W1", lane: "warm", kind: "Lemma", g: "Gram matrix 2×2", title: "The 2 × 2 Gram matrix",
+    plain: "For g with rows (a, b) and (c, d), the product g·gᵀ has the entries a² + b², ac + bd and c² + d². The entry c² + d² is positive.",
+    stmt: "g·gᵀ = ( a²+b²  ac+bd ; ac+bd  c²+d² ), and c² + d² &gt; 0 when det g ≠ 0.",
+    proof: ["Multiply the two matrices entry by entry.", "If c = d = 0, then det g = ad − bc = 0. So det g ≠ 0 gives (c, d) ≠ (0, 0).", "A sum of two squares that are not both zero is positive."],
+    uses: ["M9"], lectures: "LC26 Lectures 1–2, Assignment 1; LC25 4 (ext), 6; matrices: LC25 13", goldfeld: "p. 11 (example n = 2 in the proof)", lean: "gram_fin_two",
+    hints: ["Turn the matrix equation into entry equations. The <code>ext</code> tactic gives one goal with arbitrary indices i j : Fin 2. Split i and j into their cases (the <code>fin_cases</code> tactic) to get four concrete goals. Then use the 2 × 2 lemmas of M9 and calculate with <code>ring</code>.",
+            "For c² + d² &gt; 0, argue by contradiction: from c² + d² = 0 get c = 0 and d = 0 (squares are ≥ 0; <code>nlinarith</code> or <code>pow_eq_zero_iff</code> can help), then compute det g = 0."],
+    kw: "start first begin warm up gram 2x2" },
+  { id: "W2", lane: "warm", kind: "Lemma", g: "Triangular step", title: "The triangular step for n = 2",
+    plain: "One upper unipotent matrix u = (1 t ; 0 1) makes a symmetric 2 × 2 matrix diagonal.",
+    stmt: "Let S = (p q ; q r) with r &gt; 0 and t = −q/r. Then u·S·uᵀ = diagonal(p − q²/r, r).",
+    proof: ["Compute u·S·uᵀ entry by entry.", "The off-diagonal entry is q + t·r = 0.", "The top-left entry is p + 2tq + t²r = p − q²/r.", "For S = g·gᵀ this entry is (det g)²/(c² + d²) &gt; 0."],
+    uses: ["W1", "M9"], lectures: "LC25 2, 6", goldfeld: "p. 11–12", lean: "triangular_step_fin_two",
+    hints: ["Write the claim as four entry equations. The denominator r is not 0, so you can clear it.",
+            "<code>field_simp</code> needs the fact r ≠ 0 as a hypothesis in the context. After it, <code>ring</code> closes the polynomial identity."],
+    kw: "warm up triangular step unipotent" },
+  { id: "W3", lane: "warm", kind: "Lemma", g: "Coordinates 2×2", title: "The Iwasawa coordinates for n = 2",
+    plain: "Every g in GL(2, ℝ) is (y x ; 0 1)·k·(δI) with explicit formulas for x, y and δ.",
+    stmt: "Let g = (a b ; c d) with det g = ad − bc ≠ 0. Put x := (ac + bd)/(c² + d²), y := |ad − bc|/(c² + d²) and δ := √(c² + d²). Then y &gt; 0 and δ &gt; 0. The matrix k := (y x ; 0 1)⁻¹·g/δ is orthogonal, and g = (y x ; 0 1)·k·(δI).",
+    proof: ["If g = z·k·δ with k orthogonal, then g·gᵀ = δ²·z·zᵀ. So g·gᵀ fixes z and δ². It fixes δ only up to sign, and W3 chooses δ &gt; 0.", "z·zᵀ = (y² + x²  x ; x  1). Compare with g·gᵀ/δ² (W1): δ² = c² + d² and x = (ac + bd)/(c² + d²).", "The Lagrange identity (a² + b²)(c² + d²) − (ac + bd)² = (ad − bc)² gives y² = (ad − bc)²/(c² + d²)². This is the top-left entry of W2 for S = g·gᵀ, divided by δ² = c² + d².", "With T := δ·z you have T·Tᵀ = g·gᵀ. So T⁻¹·g is orthogonal: this is G2 in miniature."],
+    uses: ["W1", "W2", "M2", "M7", "M9"], lectures: "LC25 2, 6, 13", goldfeld: "(1.2.1), p. 8", lean: "iwasawa_fin_two",
+    hints: ["Prove the scalar identities first, as separate lemmas about real numbers. The Lagrange identity is one <code>ring</code> call.",
+            "For k·kᵀ = I, check the four entries. Clear the denominators c² + d² and |ad − bc|. Use |u|² = u² (<code>sq_abs</code>) and (√(c² + d²))² = c² + d² (<code>Real.sq_sqrt</code>)."],
+    kw: "warm up coordinates explicit formula 2x2" },
+  { id: "W4", lane: "warm", kind: "Lemma", g: "(x, y) = g·i", title: "The coordinates are the point g·i",
+    plain: "For det g > 0, the pair (x, y) from W3 is the point g·i of the upper half-plane. This is why h² is the classical upper half-plane ℍ.",
+    stmt: "If det g = ad − bc &gt; 0, then g·i = (ai + b)/(ci + d) = x + i·y, with x and y from W3.",
+    proof: ["Multiply numerator and denominator by the conjugate d − ci.", "The real part is (ac + bd)/(c² + d²). The imaginary part is (ad − bc)/(c² + d²).", "Because det g &gt; 0, ad − bc = |ad − bc|. So the imaginary part is y."],
+    note: "Mathlib’s action of GL(2, ℝ) on ℍ conjugates the value when det g &lt; 0. With that action, g·i = x + i·y holds for every g ∈ GL(2, ℝ), but g·i is then not (ai + b)/(ci + d).",
+    uses: ["W3", "M9"], lectures: "LC25 13; complex numbers: Mathlib docs", goldfeld: "Example 1.1.3, p. 4; (1.2.2), p. 9", lean: "smul_I_eq_coords",
+    hints: ["For det g &gt; 0, use Mathlib’s formula for the action of a matrix with positive determinant (<code>UpperHalfPlane.coe_smul_of_det_pos</code>). The general <code>UpperHalfPlane.coe_smul</code> puts a conjugation σ g around the quotient. Then compare real and imaginary parts (<code>Complex.ext_iff</code>).",
+            "For a quotient of complex numbers, <code>Complex.div_re</code> and <code>Complex.div_im</code> give the real and imaginary parts."],
+    kw: "upper half plane h2 complex point g i warm up" },
+
+  /* ---- Vocabulary ---- */
+  { id: "D1", lane: "vocab", kind: "Definition", g: "Uₙ unipotent", title: "Upper unipotent matrices Uₙ",
+    plain: "Upper triangular matrices with 1 on every diagonal entry. They are Goldfeld’s matrices x.",
+    stmt: "Uₙ = { x : x is upper triangular and x<sub>ii</sub> = 1 for all i }.",
+    uses: ["M3"], lectures: "LC25 3, 13", goldfeld: "Def. 1.2.3, p. 10", lean: "IsUpperUnipotent",
+    hints: ["Define a predicate on <code>Matrix (Fin n) (Fin n) ℝ</code> as a conjunction of two properties. Reuse <code>Matrix.IsUpperTriangular</code> for the first part.",
+            "A predicate is a function to <code>Prop</code> (Lecture 3). Test the definition at once: state that the identity matrix satisfies it."],
+    kw: "unipotent upper triangular ones definition x" },
+  { id: "D2", lane: "vocab", kind: "Definition", g: "Yₙ diagonal", title: "Normalized positive diagonals Yₙ",
+    plain: "Diagonal matrices with positive entries and bottom-right entry 1. They are Goldfeld’s matrices y.",
+    stmt: "Yₙ = { diagonal(y₁, …, yₙ) : y<sub>i</sub> &gt; 0 for all i, and yₙ = 1 }.",
+    note: "Goldfeld writes the entries as products y₁y₂⋯yₙ₋₁, …, y₁, 1. That is only a change of coordinates. The project can use the plain entries.",
+    uses: ["M4"], lectures: "LC25 3, 13", goldfeld: "Def. 1.2.3, p. 10", lean: "IsNormPosDiag",
+    hints: ["The last index needs n ≥ 1. One option: use <code>Fin (m + 1)</code> with the index <code>Fin.last m</code>. The other option: assume <code>[NeZero n]</code> and use the index ⊤ : Fin n, whose value is n − 1 (<code>Fin.val_top</code>). <code>Fin.last</code> does not work for Fin n.",
+            "Describe the matrix by its entry function v : Fin n → ℝ and use <code>Matrix.diagonal v</code>. The conditions are then statements about v."],
+    kw: "positive diagonal y definition last entry" },
+  { id: "D3", lane: "vocab", kind: "Definition", g: "hⁿ half-plane", title: "The generalized upper half-plane hⁿ",
+    plain: "All products x·y with x in Uₙ and y in Yₙ. For n = 2 this is the upper half-plane.",
+    stmt: "hⁿ = { x·y : x ∈ Uₙ, y ∈ Yₙ }. Equivalently: upper triangular, all diagonal entries &gt; 0, and the bottom-right entry is 1.",
+    note: "The two descriptions agree, and H1 proves this. Choose one description as the definition.",
+    uses: ["D1", "D2"], lectures: "LC25 3, 7, 13", goldfeld: "Def. 1.2.3 and Example 1.2.4, p. 10", lean: "IsHn",
+    hints: ["Choose the definition. Option A follows Goldfeld (there exist x and y). Option B uses the property (upper triangular, positive diagonal, last entry 1). Option B is easier to use in proofs.",
+            "Whichever option you choose, the other one becomes a lemma (H1). It needs T1 and T5."],
+    kw: "generalized upper half plane hn z definition" },
+  { id: "D4", lane: "vocab", kind: "Definition", g: "Zₙ scalars", title: "Scalar matrices Zₙ",
+    plain: "Nonzero multiples of the identity matrix. They form the center of GL(n, ℝ).",
+    stmt: "Zₙ = { δ·I : δ ∈ ℝ, δ ≠ 0 }.",
+    uses: ["M4", "M1"], lectures: "LC25 3, 13", goldfeld: "p. 9", lean: "IsScalar",
+    hints: ["Describe d ∈ Zₙ by a real number δ ≠ 0 with d = δ • 1. This is often easier than a set of matrices.",
+            "Scalar matrices commute with every matrix: <code>Matrix.smul_mul</code> and <code>Matrix.mul_smul</code> move the scalar."],
+    kw: "scalar center d definition" },
+
+  /* ---- Toolkit ---- */
+  { id: "T1", lane: "tool", kind: "Lemma", g: "Products", title: "Products of upper triangular matrices",
+    plain: "The product of two upper triangular matrices is upper triangular. Its diagonal is the product of the diagonals.",
+    stmt: "If A and B are upper triangular, then AB is upper triangular and (AB)<sub>ii</sub> = A<sub>ii</sub>·B<sub>ii</sub>.",
+    proof: ["The first part is in Mathlib (BlockTriangular.mul).", "(AB)<sub>ii</sub> = Σ<sub>k</sub> A<sub>ik</sub>B<sub>ki</sub>.", "For k &lt; i, A<sub>ik</sub> = 0. For k &gt; i, B<sub>ki</sub> = 0. Only the term k = i stays."],
+    uses: ["M3", "M7"], lectures: "LC25 6, 10, 13", goldfeld: "—", lean: "IsUpperTriangular.mul_diag",
+    hints: ["Rewrite the (i, i) entry as a finite sum (<code>Matrix.mul_apply</code>). Then use a Mathlib lemma that reduces a sum to a single term.",
+            "That lemma is <code>Fintype.sum_eq_single</code>. Its one side goal says: for k ≠ i the term is 0. (<code>Finset.sum_eq_single</code> gives two side goals.) Split k ≠ i into k &lt; i or i &lt; k (<code>lt_or_gt_of_ne</code>)."],
+    kw: "product multiply triangular diagonal entry" },
+  { id: "T2", lane: "tool", kind: "Lemma", g: "Inverses", title: "Inverses of upper triangular matrices",
+    plain: "An invertible upper triangular matrix has an upper triangular inverse. The diagonal of the inverse is the inverse of the diagonal.",
+    stmt: "If A is upper triangular and invertible, then A⁻¹ is upper triangular, A<sub>ii</sub> ≠ 0, and (A⁻¹)<sub>ii</sub> = 1/A<sub>ii</sub>.",
+    proof: ["Upper triangular: Mathlib (blockTriangular_inv_of_blockTriangular).", "A·A⁻¹ = I. Take the (i, i) entry and use T1: A<sub>ii</sub>·(A⁻¹)<sub>ii</sub> = 1.", "So A<sub>ii</sub> ≠ 0 and (A⁻¹)<sub>ii</sub> = 1/A<sub>ii</sub>."],
+    uses: ["T1", "M3", "M7"], lectures: "LC25 6, 13", goldfeld: "—", lean: "IsUpperTriangular.inv_diag",
+    hints: ["Apply T1 to the pair A, A⁻¹. Compare the diagonal of A·A⁻¹ with the diagonal of I. Watch the forms of ‘invertible’ (note on M7): the Mathlib lemma for the triangular inverse needs an instance <code>Invertible A</code>, and <code>Matrix.mul_nonsing_inv</code> needs <code>IsUnit A.det</code>.",
+            "From a·b = 1 in ℝ you get b = a⁻¹ with <code>eq_inv_of_mul_eq_one_right</code>, and a ≠ 0 with <code>left_ne_zero_of_mul_eq_one</code>."],
+    kw: "inverse triangular diagonal" },
+  { id: "T3", lane: "tool", kind: "Lemma", g: "Upper ∩ lower", title: "Transpose, and upper meets lower",
+    plain: "The transpose turns upper triangular into lower triangular, and lower triangular into upper triangular. A matrix that is upper and lower triangular is diagonal.",
+    stmt: "If A is upper triangular, then Aᵀ is lower triangular. If A is lower triangular, then Aᵀ is upper triangular. If A is upper and lower triangular, then A<sub>ij</sub> = 0 for all i ≠ j.",
+    proof: ["(Aᵀ)<sub>ij</sub> = A<sub>ji</sub>. So the conditions j &lt; i and i &lt; j change places.", "For i ≠ j, either j &lt; i or i &lt; j.", "If j &lt; i, A<sub>ij</sub> = 0 because A is upper triangular. If i &lt; j, A<sub>ij</sub> = 0 because A is lower triangular."],
+    note: "Mathlib gives both transpose parts with <code>Matrix.BlockTriangular.transpose</code>. For a lower triangular A, the result uses the order toDual ∘ toDual. This is the order of IsUpperTriangular by definition, and Lean accepts it (Mathlib does the same in <code>Matrix.det_of_isLowerTriangular</code>). U1 needs the first part. F2 needs the second part.",
+    uses: ["M3"], lectures: "LC25 3, 13", goldfeld: "p. 12 (“a lower triangular matrix can only equal an upper triangular matrix if it is diagonal”)", lean: "isDiag_of_upper_of_lower",
+    hints: ["Case split i ≠ j into j &lt; i or i &lt; j (<code>lt_or_gt_of_ne</code>).",
+            "<code>IsLowerTriangular</code> uses the order dual. The hypothesis toDual j &lt; toDual i means i &lt; j: <code>OrderDual.toDual_lt_toDual</code> rewrites it."],
+    kw: "transpose upper lower diagonal" },
+  { id: "T5", lane: "tool", kind: "Lemma", g: "Split T = x·t", title: "Split an upper triangular matrix",
+    plain: "Every upper triangular matrix with nonzero diagonal is (upper unipotent)·(its own diagonal).",
+    stmt: "If T is upper triangular and T<sub>ii</sub> ≠ 0 for all i, put t := diagonal(T₁₁, …, Tₙₙ) and x := T·diagonal(1/T₁₁, …, 1/Tₙₙ). Then x ∈ Uₙ and T = x·t.",
+    proof: ["Right multiplication by diagonal(1/T<sub>jj</sub>) divides column j by T<sub>jj</sub>: x<sub>ij</sub> = T<sub>ij</sub>/T<sub>jj</sub>.", "So x is upper triangular and x<sub>ii</sub> = 1.", "x·t = T·(diagonal(1/T<sub>ii</sub>)·diagonal(T<sub>ii</sub>)) = T·I = T."],
+    uses: ["D1", "M4", "M3", "M7"], lectures: "LC25 6, 13", goldfeld: "end of the proof of Prop. 1.2.6, p. 12", lean: "upperTriangular_eq_unipotent_mul_diag",
+    hints: ["Do not use the matrix inverse t⁻¹ here: <code>Matrix.inv_diagonal</code> gives Ring.inverse of the whole entry function, and that form is hard to calculate with (note on M4). Write the diagonal with the entries 1/T<sub>ii</sub> yourself. M4 has a lemma for the entries of A·diagonal(v).",
+            "For x·t = T, regroup the product so that the two diagonals stand next to each other. M4 has a lemma for the product of two diagonals. Each entry of that product is (1/T<sub>ii</sub>)·T<sub>ii</sub> = 1, because T<sub>ii</sub> ≠ 0."],
+    kw: "split factor unipotent diagonal" },
+  { id: "T4", lane: "tool", kind: "Lemma", g: "Uₙ is a group", title: "Upper unipotent matrices form a group (optional)",
+    plain: "Products and inverses of upper unipotent matrices are upper unipotent. Every such matrix has determinant 1.",
+    stmt: "If x, x′ ∈ Uₙ, then det x = 1, x·x′ ∈ Uₙ and x⁻¹ ∈ Uₙ. Also I ∈ Uₙ.",
+    proof: ["det x is the product of the diagonal entries, so det x = 1. In particular x is invertible.", "Upper triangular: T1 and T2.", "Diagonal: 1·1 = 1 and 1/1 = 1."],
+    note: "No later node uses T4. Do it after the core, or when you want Uₙ as a subgroup.",
+    uses: ["D1", "T1", "T2", "M3"], lectures: "LC25 6, 11, 13", goldfeld: "—", lean: "IsUpperUnipotent.mul",
+    hints: ["Prove det x = 1 first with <code>Matrix.det_of_isUpperTriangular</code>. Then det x is a unit. Convert this fact into the form of invertibility that your T2 uses (note on M7).",
+            "After that rewrite, the goal is a product of the diagonal entries. Mathlib has a lemma for a product whose factors are all 1 (<code>Finset.prod_eq_one</code>). The <code>rw</code> tactic cannot change the factors under the ∏ binder."],
+    kw: "unipotent group closed product inverse determinant" },
+  { id: "T6", lane: "tool", kind: "Lemma", g: "Sign matrix", title: "Sign matrices",
+    plain: "A diagonal matrix with entries ±1 is orthogonal and is its own inverse. It turns any nonzero diagonal into a positive one.",
+    stmt: "For t = diagonal(t₁, …, tₙ) with all t<sub>i</sub> ≠ 0, put ε := diagonal(sign t<sub>i</sub>) and a := diagonal(|t<sub>i</sub>|). Then ε ∈ O(n), ε·ε = I and t = a·ε.",
+    proof: ["sign(t<sub>i</sub>)² = 1, so ε·εᵀ = ε·ε = I.", "|t<sub>i</sub>|·sign(t<sub>i</sub>) = t<sub>i</sub>, so a·ε = t."],
+    uses: ["M2", "M4"], lectures: "LC25 6, 13", goldfeld: "—", lean: "signMatrix_mem_orthogonal",
+    hints: ["Define the sign entries with if-then-else (if t<sub>i</sub> &lt; 0 then −1 else 1). This is easier than Mathlib’s <code>SignType.sign</code>.",
+            "|t<sub>i</sub>| is −t<sub>i</sub> when t<sub>i</sub> &lt; 0 (<code>abs_of_neg</code>) and t<sub>i</sub> otherwise (<code>abs_of_nonneg</code>). <code>split_ifs</code> gives the two cases."],
+    kw: "sign plus minus one positive diagonal orthogonal" },
+  { id: "G1", lane: "tool", kind: "Lemma", g: "g·gᵀ pos. def.", title: "Gram matrices are positive definite",
+    plain: "For an invertible h, the matrix h·hᵀ is positive definite.",
+    stmt: "If h is invertible, then S := h·hᵀ is positive definite.",
+    proof: ["Sᵀ = (h·hᵀ)ᵀ = (hᵀ)ᵀ·hᵀ = h·hᵀ = S. So S is symmetric.", "vᵀ(h·hᵀ)v = |hᵀv|² ≥ 0.", "It is 0 only when hᵀv = 0, so only when v = 0, because h is invertible."],
+    uses: ["M5", "M1", "M7"], lectures: "LC25 13", goldfeld: "p. 11", lean: "posDef_mul_transpose_self",
+    hints: ["Mathlib states this fact for h·hᴴ, with the conjugate transpose. Find the lemma in the M5 list and read which extra hypothesis it needs. Over ℝ, hᴴ equals hᵀ (note on M5).",
+            "The extra hypothesis says that the map v ↦ vᵀ·h is injective. Why is this true when h is invertible? The M5 list has a lemma for it. Decide yourself how G1 says that h is invertible: F1 uses G1, and F2 applies F1 to (gᵀ)⁻¹."],
+    kw: "gram matrix positive definite why" },
+  { id: "G2", lane: "tool", kind: "Lemma", g: "Orthogonal fix", title: "The orthogonal correction",
+    plain: "If T·Tᵀ = g·gᵀ for an invertible T, then T⁻¹·g is orthogonal. This is why k is orthogonal.",
+    stmt: "T invertible and T·Tᵀ = g·gᵀ ⟹ k := T⁻¹·g ∈ O(n).",
+    proof: ["k·kᵀ = T⁻¹·g·gᵀ·(T⁻¹)ᵀ.", "Replace g·gᵀ by T·Tᵀ and (T⁻¹)ᵀ by (Tᵀ)⁻¹.", "T⁻¹·T·Tᵀ·(Tᵀ)⁻¹ = I."],
+    uses: ["M2", "M7"], lectures: "LC25 13", goldfeld: "p. 12 (“aug ∈ O(n, ℝ)”)", lean: "inv_mul_mem_orthogonal",
+    hints: ["Unfold membership in O(n) with a lemma from M2. Then compute (T⁻¹·g)ᵀ on paper first. The M7 list has the rules for the transpose of a product and of an inverse.",
+            "The goal is now a product of four matrices. Which two neighbors form g·gᵀ, and which hypothesis tells you about them? After you use it, which neighbors cancel? Check what each cancellation lemma in M7 needs to know about T."],
+    kw: "why is k orthogonal correction" },
+
+  { id: "H1", lane: "tool", kind: "Lemma", g: "hⁿ basics", title: "Basic facts about points of hⁿ",
+    plain: "A matrix is in hⁿ exactly when it is upper triangular, has a positive diagonal and has bottom-right entry 1. Every such matrix has a positive determinant, so it is invertible.",
+    stmt: "(There are x ∈ Uₙ and y ∈ Yₙ with z = x·y) ⟺ (z is upper triangular, z<sub>ii</sub> &gt; 0 for all i, and z<sub>nn</sub> = 1). For every such z, det z = z<sub>11</sub>⋯z<sub>nn</sub> &gt; 0. So z is invertible and gives an element of GL(n, ℝ).",
+    proof: ["(⟹) Write z = x·y. A diagonal matrix is upper triangular (M3). So z is upper triangular, and z<sub>ii</sub> = x<sub>ii</sub>·y<sub>ii</sub> = y<sub>ii</sub> (T1).", "(⟸) Put y := diagonal(z<sub>11</sub>, …, z<sub>nn</sub>). Then y ∈ Yₙ, and T5 gives x ∈ Uₙ with z = x·y.", "det z is the product of the diagonal entries (M3). A product of positive numbers is positive. So det z ≠ 0."],
+    note: "Both choices in D3 need the direction (⟹): U2 needs it for option A, and F4 needs it for option B. The direction (⟸) shows that your definition agrees with Goldfeld’s.",
+    uses: ["D1", "D2", "D3", "T1", "T5", "M3", "M4", "M1"], mathlib: ["Matrix.det_of_isUpperTriangular", "Finset.prod_pos", "Matrix.blockTriangular_diagonal", "Matrix.isUnit_iff_isUnit_det", "Matrix.GeneralLinearGroup.mkOfDetNeZero"], lectures: "LC25 6, 10, 13", goldfeld: "Def. 1.2.3 and Example 1.2.4, p. 10", lean: "Hn.det_pos",
+    hints: ["Split H1 into three lemmas: one for each direction of ⟺, and one for det z &gt; 0. For the determinant, M3 has the determinant of a triangular matrix. Then you need that a finite product of positive numbers is positive.",
+            "To turn z into an element of GL(n, ℝ), the M1 list has a constructor that takes a proof of det z ≠ 0."],
+    kw: "hn basics determinant invertible z gl" },
+
+  /* ---- Engine ---- */
+  { id: "U2", lane: "engine", kind: "Lemma", g: "z′⁻¹z shape", title: "Quotients inside hⁿ",
+    plain: "For z and z′ in hⁿ, the matrix z′⁻¹·z is upper triangular, has a positive diagonal, and its last entry is 1.",
+    stmt: "z, z′ ∈ hⁿ ⟹ M := z′⁻¹·z is upper triangular, M<sub>ii</sub> = z<sub>ii</sub>/z′<sub>ii</sub> &gt; 0, and Mₙₙ = 1.",
+    proof: ["z and z′ are upper triangular with positive diagonal and last entry 1 (H1).", "z′ is invertible (H1). So z′⁻¹ is upper triangular with diagonal 1/z′<sub>ii</sub> (T2).", "The product is upper triangular with diagonal z<sub>ii</sub>/z′<sub>ii</sub> (T1)."],
+    uses: ["H1", "D3", "T1", "T2"], lectures: "LC25 6, 13", goldfeld: "p. 12", lean: "Hn.inv_mul_shape",
+    hints: ["If you chose option B for hⁿ (D3), the facts about z are the parts of the definition. Otherwise H1 gives them.",
+            "M<sub>ii</sub> = (z′⁻¹)<sub>ii</sub>·z<sub>ii</sub>. Combine T1 and T2, then use <code>div_pos</code> or <code>mul_pos</code>."],
+    kw: "quotient shape uniqueness" },
+  { id: "U1", lane: "engine", kind: "Lemma", g: "Key lemma", title: "Key lemma: triangular and orthogonal",
+    plain: "An orthogonal upper triangular matrix with a positive diagonal is the identity. This is the heart of uniqueness.",
+    stmt: "A upper triangular, A ∈ O(n), and A<sub>ii</sub> &gt; 0 for all i ⟹ A = I.",
+    proof: ["A·Aᵀ = I, because A is orthogonal. So A is invertible and A⁻¹ = Aᵀ (M7).", "A⁻¹ is upper triangular (T2). Aᵀ is lower triangular (T3). So Aᵀ is upper and lower triangular, hence diagonal (T3). Then A is diagonal too.", "A·Aᵀ = I gives A<sub>ii</sub>² = 1. With A<sub>ii</sub> &gt; 0, A<sub>ii</sub> = 1.", "A is diagonal with ones on the diagonal: A = I."],
+    note: "The old attempt had the same idea (orthogonal_unipotent_eq_one). Write your own proof.",
+    uses: ["T1", "T2", "T3", "M2", "M3", "M7"], lectures: "LC25 3, 6, 13", goldfeld: "p. 12 (“the only matrix in hⁿ ∩ O(n, ℝ) is I”)", lean: "eq_one_of_upperTriangular_of_orthogonal",
+    hints: ["From <code>Matrix.mem_orthogonalGroup_iff</code> get A·Aᵀ = I. Then <code>Matrix.inv_eq_right_inv</code> gives A⁻¹ = Aᵀ.",
+            "For an off-diagonal entry, move the upper-triangular property of A⁻¹ to Aᵀ by rewriting with A⁻¹ = Aᵀ. For a diagonal entry, read the (i, i) entry of A·Aᵀ = I with T1."],
+    kw: "key lemma uniqueness orthogonal triangular identity why unique" },
+  { id: "F1", lane: "engine", kind: "Lemma", g: "h = L·m", title: "Lower factorization h = L·m",
+    plain: "Every invertible h is (lower triangular)·(orthogonal). The LDL decomposition does the work.",
+    stmt: "For every invertible h there are L lower triangular invertible and m ∈ O(n) with h = L·m.",
+    proof: ["S := h·hᵀ is positive definite (G1). Let hS be this fact.", "LDL (M6): P := LDL.lowerInv hS is lower triangular and invertible, and D := LDL.diag hS = P·S·Pᵀ is diagonal. Mathlib also names R := P⁻¹ = LDL.lower hS. R is lower triangular, and S = R·D·Rᵀ.", "D is positive definite, because it is S conjugated by the invertible P. So its entries d<sub>i</sub> are &gt; 0.", "Put D^{1/2} := diagonal(√d<sub>i</sub>) and L := R·D^{1/2}. L is lower triangular (a product of lower triangular matrices) and invertible (R is invertible, and every √d<sub>i</sub> &gt; 0). L·Lᵀ = R·D^{1/2}·D^{1/2}·Rᵀ = R·D·Rᵀ = S = h·hᵀ.", "By G2, m := L⁻¹·h ∈ O(n), and L·m = h."],
+    uses: ["G1", "G2", "M6", "M5", "M3", "M4", "M7", "M2"], lectures: "LC25 6, 13, 21", goldfeld: "proof of Prop. 1.2.6, (1.2.7), pp. 11–12", lean: "exists_lower_mul_orthogonal",
+    hints: ["Name the objects first with <code>set</code> or <code>let</code>: S, the LDL matrices, the entries d<sub>i</sub> and the square-root diagonal D^{1/2}. Prove d<sub>i</sub> &gt; 0 as a separate <code>have</code>.",
+            "For d<sub>i</sub> &gt; 0: <code>LDL.diag_eq_lowerInv_conj</code> writes D as P·S·Pᴴ. In the M5 list, find the lemma about conjugation by an invertible matrix (Mathlib writes star P, and star P = Pᴴ for matrices) and the lemma about the diagonal entries of a positive definite matrix."],
+    kw: "existence engine ldl lower factorization how" },
+  { id: "F2", lane: "engine", kind: "Lemma", g: "g = T·k₀", title: "Flip to upper: g = T·k₀",
+    plain: "Apply F1 to (gᵀ)⁻¹ and undo the transpose-inverse. Lower triangular becomes upper triangular, and O(n) stays O(n).",
+    stmt: "For every invertible g there are T upper triangular invertible and k₀ ∈ O(n) with g = T·k₀.",
+    proof: ["Apply F1 to h := (gᵀ)⁻¹: (gᵀ)⁻¹ = L·m.", "Invert and transpose: g = ((L·m)ᵀ)⁻¹ = (mᵀ·Lᵀ)⁻¹ = (Lᵀ)⁻¹·(mᵀ)⁻¹.", "(mᵀ)⁻¹ = m, because mᵀ·m = I.", "Lᵀ is upper triangular, because L is lower triangular (T3). Lᵀ is invertible, because L is invertible (F1). So T := (Lᵀ)⁻¹ is upper triangular and invertible (T2). Put k₀ := m."],
+    note: "Alternative: the QR form from Gram–Schmidt (M10), applied to g⁻¹.",
+    uses: ["F1", "T2", "T3", "M7", "M2"], lectures: "LC25 13", goldfeld: "p. 12 (“g = (au)⁻¹·(aug)”)", lean: "exists_upper_mul_orthogonal",
+    hints: ["State F1 for any matrix h with <code>IsUnit h</code>. Then F1 applies to (gᵀ)⁻¹ without building a new GL element. The note on M7 lists the conversions between the forms of ‘invertible’.",
+            "The rule (A·B)⁻¹ = B⁻¹·A⁻¹ for matrices is <code>Matrix.mul_inv_rev</code>. The rule (A⁻¹)ᵀ = (Aᵀ)⁻¹ is <code>Matrix.transpose_nonsing_inv</code>. A rewrite with it goes from left to right; use ← for the other direction."],
+    kw: "flip transpose inverse upper existence" },
+  { id: "F3", lane: "engine", kind: "Lemma", g: "g = x·a·k", title: "Normal form g = x·a·k",
+    plain: "Fix the signs on the diagonal and split T into unipotent times diagonal.",
+    stmt: "For every invertible g there are x ∈ Uₙ, a = diagonal(a₁, …, aₙ) with all a<sub>i</sub> &gt; 0, and k ∈ O(n) with g = x·a·k.",
+    proof: ["g = T·k₀ (F2), and T<sub>ii</sub> ≠ 0 (T2).", "T = x·t with t = diagonal of T (T5).", "t = a·ε with a = diagonal(|T<sub>ii</sub>|) and ε a sign matrix (T6).", "g = x·a·(ε·k₀), and ε·k₀ ∈ O(n)."],
+    uses: ["F2", "T2", "T5", "T6", "M2"], lectures: "LC25 3, 13", goldfeld: "p. 12", lean: "exists_unipotent_posDiag_orthogonal",
+    hints: ["Chain the three lemmas with <code>obtain</code>: first F2, then T5, then T6. Each step adds named objects to the context.",
+            "O(n) is a submonoid, so ε·k₀ ∈ O(n) follows from <code>mul_mem</code>."],
+    kw: "normal form sign existence" },
+  { id: "F4", lane: "engine", kind: "Lemma", g: "Normalize", title: "Normalize the last entry",
+    plain: "Pull the last diagonal entry out as a scalar. Then z := x·y lies in hⁿ.",
+    stmt: "If g = x·a·k as in F3 and c := aₙₙ, then g = (x·y)·k·(c·I) with y := a/c ∈ Yₙ.",
+    proof: ["a = c·y, with c &gt; 0 and yₙₙ = 1.", "Scalar matrices commute with every matrix: x·(c·y)·k = (x·y)·k·(c·I)."],
+    uses: ["F3", "H1", "D2", "D3", "D4", "M4"], lectures: "LC25 6, 13", goldfeld: "p. 12 (“dividing and multiplying by the scalar”)", lean: "normalize_last",
+    hints: ["Prove a = c • y as an equation of diagonal matrices by comparing entries.",
+            "Move the scalar to the end with <code>Matrix.smul_mul</code> and <code>Matrix.mul_smul</code>."],
+    kw: "normalize last entry scalar existence" },
+
+  /* ---- Theorems ---- */
+  { id: "U5", lane: "thm", kind: "Lemma", g: "Coordinates", title: "Coordinates of z are unique (optional)",
+    plain: "A point z of hⁿ fixes its factors x and y.",
+    stmt: "x·y = x′·y′ with x, x′ ∈ Uₙ and y, y′ ∈ Yₙ ⟹ x = x′ and y = y′.",
+    proof: ["The diagonal of x·y is y (T1). So y = y′.", "y is invertible, so cancel it: x = x′."],
+    uses: ["T1", "D1", "D2", "D3"], lectures: "LC25 6, 13", goldfeld: "Def. 1.2.3 (the coordinates x<sub>ij</sub>, y<sub>i</sub>)", lean: "Hn.coords_unique",
+    hints: ["Compare diagonal entries of both sides first, with T1.", "Cancel y on the right with <code>Matrix.mul_nonsing_inv</code> after you multiply by y⁻¹."],
+    kw: "coordinates unique x y" },
+  { id: "U3", lane: "thm", kind: "Theorem", g: "z is unique", title: "Uniqueness of z",
+    plain: "The hⁿ-part of the decomposition is unique.",
+    stmt: "z·k·d = z′·k′·d′ with z, z′ ∈ hⁿ, k, k′ ∈ O(n), d = δI, d′ = δ′I (δ, δ′ ≠ 0) ⟹ z = z′.",
+    proof: ["M := z′⁻¹·z = c·q with c := δ′/δ and q := k′·k⁻¹ ∈ O(n).", "If c &lt; 0, replace (c, q) by (−c, −q). So M = |c|·q with q ∈ O(n).", "A := |c|⁻¹·M is upper triangular with positive diagonal (U2) and orthogonal. By U1, A = I.", "So M = |c|·I. The last entry gives |c| = Mₙₙ = 1 (U2). So M = I and z = z′."],
+    uses: ["U1", "U2", "H1", "D4", "M2"], lectures: "LC25 3, 13", goldfeld: "Prop. 1.2.6, uniqueness part, p. 12", lean: "Hn.unique",
+    hints: ["First derive M = c • q as a <code>have</code>: multiply the equation by z′⁻¹ on the left, by k⁻¹ on the right, and divide by δ.",
+            "Collect all scalars into one factor with <code>Matrix.smul_mul</code> and <code>Matrix.mul_smul</code>. For the sign of c, split with <code>lt_or_gt_of_ne</code>."],
+    kw: "uniqueness unique z why unique only one" },
+  { id: "U4", lane: "thm", kind: "Theorem", g: "k, d up to ±", title: "Uniqueness of k and d up to sign",
+    plain: "When z is fixed, k and d are unique up to the sign ±1.",
+    stmt: "z·k·d = z·k′·d′ ⟹ k′ = ±k and d′ = ±d, with the same sign.",
+    proof: ["Cancel z: k·d = k′·d′. So k′⁻¹·k = (δ′/δ)·I.", "This matrix is orthogonal, so (δ′/δ)² = 1 and δ′/δ = ±1."],
+    uses: ["H1", "M2", "D4", "M7"], lectures: "LC25 3, 13", goldfeld: "Prop. 1.2.6, p. 11–12", lean: "orthogonal_scalar_unique",
+    hints: ["Cancel z with its inverse. H1 gives det z &gt; 0, so z is invertible.",
+            "c·c = 1 in ℝ gives c = 1 or c = −1: <code>mul_self_eq_one_iff</code>."],
+    kw: "uniqueness k d sign plus minus" },
+  { id: "E", lane: "thm", kind: "Theorem", g: "Existence", title: "Existence (Prop. 1.2.6, part 1)",
+    plain: "Every invertible matrix is z·k·d.",
+    stmt: "For every g ∈ GL(n, ℝ) there are z ∈ hⁿ, k ∈ O(n) and d ∈ Zₙ with g = z·k·d.",
+    proof: ["F3 gives g = x·a·k.", "F4 turns this into g = z·k·d."],
+    uses: ["F3", "F4", "D3"], lectures: "LC25 3, 13", goldfeld: "Prop. 1.2.6, pp. 11–12", lean: "iwasawa_exists",
+    hints: ["This theorem is short when F4 exists: <code>obtain</code> the pieces, then give them with <code>refine ⟨…⟩</code> or <code>use</code>.",
+            "GL elements and matrices appear together, so coercions appear. State the equation for the underlying matrices: <code>(g : Matrix (Fin n) (Fin n) ℝ)</code>."],
+    kw: "existence exists decomposition theorem" },
+
+  /* ---- Results ---- */
+  { id: "THM", lane: "res", kind: "Theorem", main: true, g: "Prop. 1.2.6", title: "Goldfeld, Proposition 1.2.6",
+    plain: "GL(n, ℝ) = hⁿ·O(n)·Zₙ. The factor z is unique, and k and d are unique up to ±1.",
+    stmt: "Every g ∈ GL(n, ℝ) is z·k·d with z ∈ hⁿ, k ∈ O(n), d ∈ Zₙ. The factor z is unique. The factors k and d are unique up to ±I.",
+    proof: ["Existence: E.", "Uniqueness of z: U3.", "Uniqueness of k and d up to sign: U4."],
+    uses: ["E", "U3", "U4"], lectures: "LC25 3, 21", goldfeld: "Prop. 1.2.6, p. 11", lean: "iwasawa",
+    hints: ["Choose the form: one existence theorem and two uniqueness theorems, or one statement with ∃!. Separate theorems are easier to read and to present.",
+            "If you want one statement, ask which factor is unique without any condition. Only that factor can stand under ∃!. The sign freedom of k and d then needs its own clause or its own theorem."],
+    kw: "main theorem iwasawa decomposition proposition goal" },
+  { id: "Q1", lane: "res", kind: "Lemma", g: "Subgroup H", title: "The subgroup H = O(n)·Zₙ",
+    plain: "The matrices k·d form a subgroup of GL(n, ℝ). They are exactly the g for which g·gᵀ is a positive multiple of I.",
+    stmt: "H := { g ∈ GL(n, ℝ) : g·gᵀ = c·I for some c &gt; 0 }. H is a subgroup, and g ∈ H ⟺ g = k·d with k ∈ O(n) and d ∈ Zₙ.",
+    proof: ["(k·δI)(k·δI)ᵀ = δ²·I with δ² &gt; 0.", "If g·gᵀ = c·I, put k := (√c)⁻¹·g. Then k·kᵀ = I and g = k·(√c·I).", "Products: (gh)(gh)ᵀ = g·(c<sub>h</sub>I)·gᵀ = c<sub>g</sub>c<sub>h</sub>·I.", "Inverses: g·gᵀ = c·I gives gᵀ·g = c·I, so g⁻¹·(g⁻¹)ᵀ = (gᵀ·g)⁻¹ = c⁻¹·I."],
+    uses: ["M1", "M2", "M8", "D4", "M7"], lectures: "LC25 7, 11", goldfeld: "remark after Prop. 1.2.6, p. 11", lean: "OZ",
+    hints: ["Define H as a term of type <code>Subgroup</code> with the <code>where</code> syntax for structures (LC25 Lecture 7 builds structures this way). Its fields are the carrier and the three closure proofs. LC25 Lecture 11 shows how to use subgroups, but it does not build one.",
+            "For the inverse field, first show gᵀ·g = c·I from g·gᵀ = c·I: multiply by g⁻¹ on the left and by g on the right."],
+    kw: "subgroup h orthogonal times scalar stretch" },
+  { id: "Q2", lane: "res", kind: "Theorem", g: "hⁿ ≃ GL ⧸ H", title: "hⁿ ≃ GL(n, ℝ) ⧸ H (stretch)",
+    plain: "Each coset g·H contains exactly one matrix of hⁿ.",
+    stmt: "The map hⁿ → GL(n, ℝ) ⧸ H, z ↦ z·H, is a bijection.",
+    proof: ["z ∈ hⁿ is invertible (H1).", "Surjective: g = z·k·d (E) and k·d ∈ H, so g·H = z·H.", "Injective: z·H = z′·H gives z⁻¹·z′ ∈ H, so z′ = z·k·d. Then U3 with k′ = I and d′ = I gives z = z′."],
+    uses: ["E", "U3", "H1", "Q1", "M8"], lectures: "LC25 11", goldfeld: "remark after Prop. 1.2.6, p. 11: hⁿ = GL(n, ℝ)/(O(n, ℝ)·ℝ^×)", lean: "hnEquivQuotient",
+    hints: ["Coset equality is <code>QuotientGroup.eq</code>: (a : G ⧸ H) = b ↔ a⁻¹·b ∈ H.",
+            "<code>Equiv.ofBijective</code> builds the equivalence from a function and a proof of <code>Function.Bijective</code> (injective and surjective)."],
+    kw: "quotient coset bijection equivalence stretch" },
+  { id: "Q3", lane: "res", kind: "Theorem", g: "GL(n,ℤ) action", title: "GL(n, ℤ) acts on hⁿ (stretch)",
+    plain: "Integer matrices move points of hⁿ: γ·z is the hⁿ-part of the product γz.",
+    stmt: "GL(n, ℤ) acts on hⁿ by γ·z := the unique z″ ∈ hⁿ with γz ∈ z″·H.",
+    proof: ["GL(n, ℝ) acts on GL(n, ℝ) ⧸ H by left multiplication.", "Move this action to hⁿ along the bijection Q2.", "Restrict it to GL(n, ℤ) along the inclusion GL(n, ℤ) → GL(n, ℝ)."],
+    uses: ["Q2", "M8"], lectures: "LC25 13", goldfeld: "Prop. 1.2.10, p. 14", lean: "glZ_mulAction",
+    hints: ["Mathlib already has the action on the quotient (<code>MulAction.quotient</code>). You do not check the action axioms by hand.",
+            "Two moves remain. First, move the action from GL(n, ℝ) ⧸ H to hⁿ along the bijection of Q2. Second, turn the action of GL(n, ℝ) into an action of GL(n, ℤ) along a group homomorphism. For each move, find the Mathlib function in the M8 list. Build the homomorphism GL(n, ℤ) → GL(n, ℝ) yourself: which ring homomorphism ℤ → ℝ do you need?"],
+    kw: "action gl n z integer stretch" },
+  /* ---- First project: Cholesky route (plan L-03, added 2026-11-30) ---- */
+  { id: "LA1", lane: "chol", kind: "Lemma", g: "A1 · Lᴴ upper", title: "A1 · The conjugate transpose of a lower triangular matrix is upper triangular",
+    plain: "Flip a lower triangular matrix and take complex conjugates: the zeros above the diagonal move below it, so the result is upper triangular.",
+    stmt: "L lower triangular ⟹ Lᴴ upper triangular. Assumptions: a linear order on the index, entries in an additive monoid with star.",
+    proof: ["(Lᴴ)<sub>ij</sub> = conj(L<sub>ji</sub>).", "For j &lt; i, L<sub>ji</sub> = 0 because L is lower triangular, and conj 0 = 0."],
+    note: "Mathlib has no such lemma yet. Layer A: general, no LDL.",
+    uses: ["M3"], lectures: "LC25 13", goldfeld: "—", lean: "Matrix.IsLowerTriangular.conjTranspose",
+    mathlib: ["Matrix.IsLowerTriangular", "Matrix.IsUpperTriangular", "Matrix.conjTranspose_apply", "OrderDual.toDual"],
+    hints: ["Unfold: IsUpperTriangular is BlockTriangular M id, and IsLowerTriangular uses OrderDual.toDual. Start with <code>intro i j hij</code>.", "You need only <code>[AddMonoid R] [StarAddMonoid R]</code>; that makes <code>star 0 = 0</code> work."],
+    kw: "start first project cholesky L-03 lower upper triangular conjugate transpose reusable" },
+  { id: "LA2", lane: "chol", kind: "Lemma", g: "A2 · Gram fibre", title: "A2 · Same Gram matrix ⟹ orthonormal after h⁻¹",
+    plain: "If X and h have the same Gram matrix and h is invertible, then X·h⁻¹ has orthonormal columns. X may be rectangular. In other words: the fibres of g ↦ gᴴg are the cosets of the unitary group.",
+    stmt: "h invertible, Xᴴ·X = hᴴ·h ⟹ (X·h⁻¹)ᴴ·(X·h⁻¹) = 1. Over any commutative ring with star.",
+    proof: ["(X·h⁻¹)ᴴ(X·h⁻¹) = (h⁻¹)ᴴ·(XᴴX)·h⁻¹ = (h⁻¹)ᴴ·(hᴴh)·h⁻¹ = ((hᴴ)⁻¹hᴴ)·(h·h⁻¹) = 1."],
+    note: "Layer A: general, no LDL. The conceptual heart of the existence proof.",
+    uses: ["M7"], lectures: "LC25 13", goldfeld: "p. 10", lean: "Matrix.conjTranspose_mul_self_mul_inv_eq_one",
+    mathlib: ["Matrix.conjTranspose_mul", "Matrix.conjTranspose_nonsing_inv", "Matrix.nonsing_inv_mul", "Matrix.mul_nonsing_inv", "Matrix.isUnit_iff_isUnit_det"],
+    hints: ["Write invertible as <code>IsUnit h</code>. The inverse lemmas want <code>IsUnit h.det</code>; convert with Matrix.isUnit_iff_isUnit_det.", "You also need hᴴ invertible: IsUnit.star gives it."],
+    kw: "start first project gram fibre orthonormal unitary coset reusable rectangular" },
+  { id: "LC1", lane: "chol", kind: "Lemma", g: "C1 · D > 0", title: "C1 · The LDL diagonal factor is positive definite",
+    plain: "D is congruent to S, D = L⁻¹·S·(L⁻¹)ᴴ, and congruence by an invertible matrix keeps positive definiteness.",
+    stmt: "S positive definite ⟹ LDL.diag S positive definite.",
+    proof: ["LDL.diag_eq_lowerInv_conj: D = P·S·Pᴴ with P = LDL.lowerInv, which is invertible.", "Matrix.PosDef.mul_mul_conjTranspose_same: P·S·Pᴴ is positive definite when P has injective vecMul."],
+    uses: ["M5", "M6"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.posDef_diag",
+    mathlib: ["LDL.diag_eq_lowerInv_conj", "Matrix.PosDef.mul_mul_conjTranspose_same", "Matrix.vecMul_injective_iff_isUnit", "LDL.invertibleLowerInv"],
+    hints: ["The index type needs [LinearOrder ι] [WellFoundedLT ι] [LocallyFiniteOrderBot ι]; Fin n has all three.", "isUnit_of_invertible turns the Mathlib instance LDL.invertibleLowerInv into IsUnit."],
+    kw: "cholesky ldl diagonal positive definite congruence" },
+  { id: "LC2", lane: "chol", kind: "Lemma", g: "C2 · dᵢ > 0", title: "C2 · The diagonal entries are positive",
+    plain: "A positive definite matrix has positive diagonal entries, so each dᵢ > 0.",
+    stmt: "0 &lt; LDL.diagEntries S i for every i.",
+    proof: ["Apply Matrix.PosDef.diag_pos to C1 and unfold LDL.diag."],
+    uses: ["LC1"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.diagEntries_pos",
+    mathlib: ["Matrix.PosDef.diag_pos", "LDL.diag", "Matrix.diagonal_apply_eq"],
+    hints: ["Over ℂ, 0 &lt; d means that d is real and positive (ComplexOrder). RCLike.pos_iff splits it."],
+    kw: "cholesky diagonal entries positive" },
+  { id: "LC3", lane: "chol", kind: "Definition", g: "C3 · δ = √D", title: "C3 · The square root of the diagonal factor",
+    plain: "δ is the diagonal matrix with entries √dᵢ (the real square root of the real part, as an element of 𝕜).",
+    stmt: "δ := diag(√(re dᵢ)).",
+    uses: ["LC2"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.sqrtDiag",
+    mathlib: ["Matrix.diagonal", "Real.sqrt", "RCLike.re", "RCLike.ofReal"],
+    hints: ["It is a noncomputable definition (Real.sqrt is not computable).", "Write it with Matrix.diagonal and a function i ↦ …."],
+    kw: "cholesky square root diagonal definition" },
+  { id: "LC4", lane: "chol", kind: "Lemma", g: "C4 · δ invertible", title: "C4 · δ is invertible",
+    plain: "A diagonal matrix with nonzero entries is invertible, and √dᵢ ≠ 0 because dᵢ > 0.",
+    stmt: "IsUnit δ.",
+    proof: ["Matrix.isUnit_diagonal reduces it to each entry.", "√(re dᵢ) &gt; 0 by C2 and Real.sqrt_pos."],
+    uses: ["LC2", "LC3"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.isUnit_sqrtDiag",
+    mathlib: ["Matrix.isUnit_diagonal", "Pi.isUnit_iff", "Real.sqrt_pos", "RCLike.ofReal_ne_zero", "RCLike.pos_iff"],
+    hints: ["Ne.isUnit turns x ≠ 0 into IsUnit x in a field."],
+    kw: "cholesky square root invertible" },
+  { id: "LC5", lane: "chol", kind: "Lemma", g: "C5 · δᴴδ = D", title: "C5 · δᴴ·δ = D",
+    plain: "Diagonal matrices multiply entry by entry, and √d·√d = d.",
+    stmt: "δᴴ·δ = LDL.diag S.",
+    proof: ["diagonal_conjTranspose and diagonal_mul_diagonal reduce it to entries.", "conj(√r)·√r = r for real r ≥ 0, and dᵢ = re dᵢ because im dᵢ = 0 (C2)."],
+    uses: ["LC2", "LC3"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.conjTranspose_sqrtDiag_mul_self",
+    mathlib: ["Matrix.diagonal_conjTranspose", "Matrix.diagonal_mul_diagonal", "Real.mul_self_sqrt", "RCLike.conj_ofReal", "RCLike.ofReal_mul", "RCLike.ext"],
+    hints: ["After the diagonal lemmas, use congr 1 and ext i to get one entry.", "Prove the last step with RCLike.ext: compare the real parts and the imaginary parts."],
+    kw: "cholesky square root diagonal product" },
+  { id: "LC6", lane: "chol", kind: "Definition", g: "C6 · R = δLᴴ", title: "C6 · The Cholesky factor",
+    plain: "R := δ·Lᴴ, where L = LDL.lower S.",
+    stmt: "R := δ·(LDL.lower S)ᴴ.",
+    uses: ["LC3", "M6"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.cholesky",
+    mathlib: ["LDL.lower"],
+    hints: ["A one-line noncomputable definition, in the style of Mathlib's LDL.lower."],
+    kw: "cholesky factor definition" },
+  { id: "LC7a", lane: "chol", kind: "Lemma", g: "C7a · R upper", title: "C7a · R is upper triangular",
+    plain: "A diagonal matrix times an upper triangular matrix is upper triangular.",
+    stmt: "R upper triangular.",
+    proof: ["Lᴴ is upper triangular by A1 and LDL.isLowerTriangular_lower.", "Then use Matrix.blockTriangular_diagonal and Matrix.BlockTriangular.mul."],
+    uses: ["LA1", "LC6"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.isUpperTriangular_cholesky",
+    mathlib: ["LDL.isLowerTriangular_lower", "Matrix.blockTriangular_diagonal", "Matrix.BlockTriangular.mul"],
+    hints: ["This can be a one-line term proof with dot notation."],
+    kw: "cholesky upper triangular" },
+  { id: "LC7b", lane: "chol", kind: "Lemma", g: "C7b · R invertible", title: "C7b · R is invertible",
+    plain: "A product of invertible matrices is invertible: δ (C4) and Lᴴ.",
+    stmt: "IsUnit R.",
+    proof: ["LDL.lower is the inverse of LDL.lowerInv, so it is invertible.", "Then use IsUnit.star and IsUnit.mul."],
+    uses: ["LC4", "LC6"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.isUnit_cholesky",
+    mathlib: ["IsUnit.mul", "IsUnit.star", "Matrix.star_eq_conjTranspose", "isUnit_of_invertible"],
+    hints: ["Lᴴ and star L are the same matrix; Matrix.star_eq_conjTranspose rewrites one into the other."],
+    kw: "cholesky invertible" },
+  { id: "LC7c", lane: "chol", kind: "Theorem", g: "C7c · RᴴR = S", title: "C7c · Cholesky decomposition: Rᴴ·R = S",
+    plain: "Every positive definite matrix is Rᴴ·R with R upper triangular and invertible.",
+    stmt: "Rᴴ·R = S.",
+    proof: ["Rᴴ·R = L·(δᴴδ)·Lᴴ = L·D·Lᴴ (C5) = S (LDL.lower_conj_diag)."],
+    note: "Mathlib has LDL but no Cholesky theorem. This node is a candidate for a Mathlib pull request.",
+    uses: ["LC5", "LC6", "M6"], lectures: "LC25 13", goldfeld: "—", lean: "LDL.conjTranspose_cholesky_mul_self",
+    mathlib: ["LDL.lower_conj_diag", "Matrix.conjTranspose_mul", "Matrix.conjTranspose_conjTranspose", "Matrix.mul_assoc"],
+    hints: ["Rewrite only the S on the right-hand side, with conv_rhs, then reassociate."],
+    kw: "cholesky decomposition theorem mathlib pull request" },
+  { id: "LT1", lane: "chol", kind: "Theorem", g: "T1 · Gram–Schmidt", title: "T1 · Matrix Gram–Schmidt (rectangular frames)",
+    plain: "If X has independent columns, then an invertible upper triangular change of the columns makes X orthonormal. This is the ℝ/ℂ core of the engine (E6–E8).",
+    stmt: "X ∈ Mat(m × ι, 𝕜) with injective mulVec ⟹ ∃ b upper triangular and invertible with (X·b)ᴴ(X·b) = 1.",
+    proof: ["S := XᴴX is positive definite; C7 gives S = RᴴR.", "A2 with h = R: X·R⁻¹ is orthonormal. b := R⁻¹ is upper triangular (Matrix.blockTriangular_inv_of_blockTriangular)."],
+    uses: ["LA2", "LC6", "LC7a", "LC7b", "LC7c"], lectures: "LC25 13, 21", goldfeld: "p. 10", lean: "Matrix.exists_isUpperTriangular_conjTranspose_mul_self_eq_one",
+    mathlib: ["Matrix.PosDef.conjTranspose_mul_self", "Matrix.blockTriangular_inv_of_blockTriangular", "Matrix.isUnit_nonsing_inv_iff"],
+    hints: ["blockTriangular_inv_of_blockTriangular needs an Invertible instance: get one from IsUnit with IsUnit.nonempty_invertible.", "Do this node with C7a–c as sorry first."],
+    kw: "start first project gram schmidt frame rectangular orthonormal engine main theorem" },
+  { id: "LT2", lane: "chol", kind: "Theorem", g: "T2 · G = K·B", title: "T2 · Iwasawa decomposition G = K·B (QR)",
+    plain: "Every invertible square matrix g is k·R with k unitary (orthogonal over ℝ) and R upper triangular.",
+    stmt: "g invertible ⟹ ∃ k ∈ unitaryGroup, ∃ R upper triangular, g = k·R.",
+    proof: ["Apply T1 to X = g: b is upper triangular and g·b is unitary.", "g = (g·b)·b⁻¹, and b⁻¹ is upper triangular."],
+    note: "T2 uses T1 only, which keeps the graph complexity low (McCabe M = 8 for the 13 nodes). Goldfeld's z·k·d follows when T2 is applied to g⁻¹ (F1–F4).",
+    uses: ["LT1", "M2"], lectures: "LC25 13, 21", goldfeld: "Prop. 1.2.6 (existence)", lean: "Matrix.exists_mem_unitaryGroup_mul_isUpperTriangular",
+    mathlib: ["Matrix.unitaryGroup", "Matrix.mem_unitaryGroup_iff'", "Matrix.mulVec_injective_iff_isUnit", "mul_inv_of_invertible"],
+    hints: ["Write T2 first, with T1 as sorry: this shows that the main theorem needs nothing else."],
+    kw: "start first project iwasawa qr main theorem unitary orthogonal" },
+  /* ---- Frame engine (E-01, added 2026-11-30) ---- */
+  { id: "E1", lane: "frame", kind: "Definition", g: "Frame", title: "Frames",
+    plain: "A frame is a matrix X with n rows and k columns whose columns are linearly independent: k vectors that span a k-dimensional space.",
+    stmt: "X ∈ Mat(n × k, 𝕜) with v ↦ X·v injective. 𝕜 is ℝ or ℂ.",
+    note: "This is the setting of the RH proof's lemma New.exists_orthonormal_mul. Rectangular frames (k &lt; n) are needed there; square frames give GL(n).",
+    uses: ["M1"], lectures: "LC25 3, 13", goldfeld: "—", lean: "IsFrame",
+    mathlib: ["Function.Injective", "Matrix.mulVec"],
+    hints: ["Write it as a definition whose value is a statement (<code>def … : Prop</code>), as in Guide 06, example A3.", "Decide the arguments: 𝕜 with <code>[RCLike 𝕜]</code>, rows <code>n</code> with <code>[Fintype n]</code>, columns <code>k</code>."],
+    kw: "frame columns independent rectangular injective engine" },
+  { id: "E2", lane: "frame", kind: "Definition", g: "Allowed b", title: "Allowed changes of the columns",
+    plain: "An allowed change is an invertible k × k matrix b that is block upper triangular for a level function on the columns: a column may only use columns of the same or a lower level.",
+    stmt: "b ∈ GL(k, 𝕜) with b<sub>ij</sub> = 0 whenever wt j &lt; wt i.",
+    note: "With all levels different, allowed means upper triangular (a Borel subgroup); with blocks it is a parabolic subgroup.",
+    uses: ["M1", "M3"], lectures: "LC25 12, 13", goldfeld: "—", lean: "IsAllowed",
+    mathlib: ["Matrix.BlockTriangular", "Matrix.blockTriangular_one", "Matrix.blockTriangular_diagonal", "Matrix.BlockTriangular.mul", "Matrix.blockTriangular_inv_of_blockTriangular"],
+    hints: ["Use the matrix of b, written (b : Matrix k k 𝕜) (Guide 06, A8).", "The closure lemmas take the hypotheses as arguments with dot notation (Guide 06, A4)."],
+    kw: "allowed block triangular level weight parabolic borel engine" },
+  { id: "E3", lane: "frame", kind: "Definition", g: "Orthonormal", title: "Orthonormal frames",
+    plain: "A frame is orthonormal when its columns have length 1 and are pairwise orthogonal.",
+    stmt: "Xᴴ·X = I<sub>k</sub> (a k × k equation).",
+    note: "For a square frame this says that X is unitary (orthogonal over ℝ).",
+    uses: ["E1", "M5"], lectures: "LC25 13", goldfeld: "—", lean: "IsOrthonormalFrame",
+    mathlib: ["Matrix.conjTranspose", "Matrix.conjTranspose_mul", "Matrix.unitaryGroup", "Matrix.mem_unitaryGroup_iff'"],
+    hints: ["Check the shapes first: Xᴴ has k rows and n columns, so Xᴴ·X is k × k (Guide 06, A2)."],
+    kw: "orthonormal unit length conjugate transpose engine" },
+  { id: "E4", lane: "frame", kind: "Lemma", g: "One column", title: "Warm-up: one column",
+    plain: "A single nonzero column becomes a unit vector after division by its length.",
+    stmt: "X ≠ 0 with one column ⟹ some c ≠ 0 makes X·c a unit vector.",
+    proof: ["Xᴴ·X is a 1 × 1 matrix whose entry is |X|² &gt; 0.", "Take c = 1/√|X|² as a 1 × 1 invertible matrix."],
+    note: "Practice for the types; the later nodes do not need it.",
+    uses: ["E1", "E2", "E3", "M7"], lectures: "LC25 1, 12", goldfeld: "—", lean: "exists_normalize_one_column",
+    mathlib: ["RCLike.ofReal", "Real.sqrt", "Real.sqrt_pos", "Real.mul_self_sqrt"],
+    hints: ["First prove a fact about the single entry of the 1 × 1 matrix Xᴴ·X, then build b."],
+    kw: "one column warm up normalize unit vector engine" },
+  { id: "E5", lane: "frame", kind: "Lemma", g: "Levels", title: "From triangular to block triangular",
+    plain: "If b is upper triangular for an order of the columns that respects the levels, then b is block triangular for the levels.",
+    stmt: "wt i &lt; wt j ⟹ i before j in the order, and b upper triangular for that order ⟹ b block triangular for wt.",
+    proof: ["Unfold block triangular: take i, j with wt j &lt; wt i.", "Then j comes before i in the order, so b<sub>ij</sub> = 0 by triangularity."],
+    note: "The lexicographic order (level first, then a fixed enumeration of the columns) respects the levels. Do this node after E8.",
+    uses: ["E2", "M3"], lectures: "LC25 3", goldfeld: "—", lean: "blockTriangular_of_refines",
+    mathlib: ["Matrix.BlockTriangular", "Matrix.BlockTriangular.submatrix", "Matrix.reindex", "toLex"],
+    hints: ["Guide 06, A4 shows what BlockTriangular unfolds to; A11 shows the lexicographic order."],
+    kw: "levels block lexicographic order refine engine" },
+  { id: "E6", lane: "frame", kind: "Lemma", g: "Gram > 0", title: "The Gram matrix of a frame is positive definite",
+    plain: "For a frame X, the Gram matrix Xᴴ·X is positive definite.",
+    stmt: "E1 ⟹ (Xᴴ·X) positive definite.",
+    proof: ["vᴴ(XᴴX)v = |Xv|², and Xv ≠ 0 for v ≠ 0 because X is injective."],
+    uses: ["E1", "M5"], lectures: "LC25 13", goldfeld: "p. 10 (g·gᵀ)", lean: "posDef_gram",
+    mathlib: ["Matrix.PosDef", "Matrix.PosDef.conjTranspose_mul_self"],
+    hints: ["Every file needs the line <code>open scoped ComplexOrder</code>, or PosDef fails with an instance error (Guide 06, top).", "Read the full type of Matrix.PosDef.conjTranspose_mul_self with #check: its hypothesis is exactly the injectivity of E1."],
+    kw: "gram positive definite frame engine" },
+  { id: "E7", lane: "frame", kind: "Lemma", g: "LDL", title: "LDL of the Gram matrix",
+    plain: "The Gram matrix factors as S = L·D·Lᴴ with L lower triangular with ones on the diagonal and D diagonal with positive entries.",
+    stmt: "S positive definite ⟹ S = L·D·Lᴴ, L lower unitriangular, D = diagonal(d) with d<sub>i</sub> &gt; 0.",
+    proof: ["Mathlib's LDL gives L and D with L·D·Lᴴ = S.", "d<sub>i</sub> &gt; 0: D = L⁻¹·S·(L⁻¹)ᴴ, so d<sub>i</sub> = wᴴSw for the i-th row w of L⁻¹, which is nonzero."],
+    note: "LDL needs the column type to be linearly and well-foundedly ordered: use Fin m first.",
+    uses: ["E6", "M6"], lectures: "LC25 13", goldfeld: "(1.2.7)", lean: "ldl_gram",
+    mathlib: ["LDL.lower", "LDL.diag", "LDL.lower_conj_diag", "LDL.lowerInv", "LDL.isLowerTriangular_lowerInv", "LDL.diag_eq_lowerInv_conj"],
+    hints: ["Guide 06, A7 shows the instances that Fin m provides.", "Guide 06, A13 runs this step on g = ((3, 1), (4, 2)): L = ((1, 0), (11/25, 1)), D = diag(25, 4/25)."],
+    kw: "ldl gram lower diagonal positive engine" },
+  { id: "E8", lane: "frame", kind: "Theorem", g: "ℝ/ℂ engine", title: "Frame normalisation over ℝ and ℂ",
+    plain: "Every frame becomes orthonormal after an allowed upper triangular change of its columns.",
+    stmt: "X a frame (columns Fin m) ⟹ some upper triangular b ∈ GL(m, 𝕜) makes X·b orthonormal.",
+    proof: ["Take S = Xᴴ·X = L·D·Lᴴ (E6, E7).", "Put b = (Lᴴ)⁻¹·D<sup>−1/2</sup>. It is upper triangular: (Lᴴ)⁻¹ is upper triangular and D<sup>−1/2</sup> is diagonal.", "(Xb)ᴴ(Xb) = bᴴ·S·b = D<sup>−1/2</sup>·L⁻¹·(L·D·Lᴴ)·(Lᴴ)⁻¹·D<sup>−1/2</sup> = I."],
+    note: "Same shape as New.exists_orthonormal_mul in the RH repository (community issue #8581). The square case gives E9.",
+    uses: ["E2", "E3", "E7", "M4", "M7"], lectures: "LC25 12, 13, 21", goldfeld: "Prop. 1.2.6 (existence part)", lean: "exists_allowed_orthonormal",
+    mathlib: ["Matrix.conjTranspose_mul", "Matrix.mul_assoc", "Matrix.diagonal_mul_diagonal", "Matrix.mul_nonsing_inv", "Matrix.isUnit_iff_isUnit_det", "Matrix.blockTriangular_inv_of_blockTriangular"],
+    hints: ["Write the matrix identity on paper first, with every bracket.", "Guide 06, A13 checks the whole route on one example: b = ((1/5, −11/10), (0, 5/2)) and g·b = ((3/5, −4/5), (4/5, 3/5))."],
+    kw: "engine normalize orthonormal frame triangular existence rclike real complex" },
+  { id: "E9", lane: "frame", kind: "Theorem", g: "G = K·B", title: "Square frames: G = K·B",
+    plain: "For a square frame g, the orthonormal frame g·b is unitary, so g = (g·b)·b⁻¹ with a unitary and an upper triangular factor.",
+    stmt: "g ∈ GL(n, 𝕜) ⟹ g = k·t with k unitary and t upper triangular.",
+    uses: ["E8", "M2"], lectures: "LC25 12, 13", goldfeld: "Prop. 1.2.6", lean: "exists_unitary_mul_triangular",
+    mathlib: ["Matrix.unitaryGroup", "Matrix.mem_unitaryGroup_iff'"],
+    hints: ["Guide 06, A8 and A9: move between GL and matrices, and read unitarity as star A * A = 1."],
+    kw: "square iwasawa k b unitary triangular engine" },
+  { id: "E10", lane: "frame", kind: "Theorem", g: "Unique", title: "Uniqueness of the triangular factor",
+    plain: "With a positive diagonal, the triangular factor of E9 is unique.",
+    stmt: "k₁·t₁ = k₂·t₂, t<sub>i</sub> upper triangular with positive diagonal ⟹ t₁ = t₂.",
+    proof: ["k₂⁻¹k₁ = t₂t₁⁻¹ is unitary and upper triangular with positive diagonal.", "By the key lemma U1 (in its unitary form) it is the identity."],
+    uses: ["E9", "U1"], lectures: "LC25 3, 13", goldfeld: "p. 12", lean: "triangular_factor_unique",
+    hints: ["Reuse your plan for U1 to U3."],
+    kw: "unique uniqueness triangular factor positive diagonal engine" },
+  { id: "E11", lane: "frame", kind: "Theorem", g: "det = ∏ a", title: "The determinant is the product of the sizes",
+    plain: "|det g| equals the product of the diagonal entries of the triangular factor: the sizes of the frame, and the covolume of the lattice it spans.",
+    stmt: "g = k·t ⟹ |det g| = ∏ t<sub>ii</sub>.",
+    note: "This is the link to the RH proof: Gram determinants and covolumes. Example: g = ((3, 1), (4, 2)) has det 2 = 5 · 2/5.",
+    uses: ["E9", "M4"], lectures: "LC25 10, 13", goldfeld: "p. 11", lean: "abs_det_eq_prod_diag",
+    mathlib: ["Matrix.det_of_upperTriangular"],
+    hints: ["Guide 06, A12: the determinant of an upper triangular matrix is the product of its diagonal."],
+    kw: "determinant product diagonal sizes covolume engine" },
+  { id: "E12", lane: "frame", kind: "Definition", g: "Primitive", title: "Primitive frames (stretch)",
+    plain: "Over a valuation ring O with fraction field K, a frame is primitive when its entries lie in O and it has a left inverse with entries in O.",
+    stmt: "X has entries in O and L·X = I for some L with entries in O.",
+    uses: ["E1"], lectures: "—", goldfeld: "—", lean: "IsPrimitiveFrame",
+    mathlib: ["ValuationRing", "IsFractionRing", "Matrix.GeneralLinearGroup.map"],
+    hints: ["Example at the prime 5: ((1, 0), (5, −1)) is primitive (integer entries, determinant −1)."],
+    kw: "primitive valuation ring integral p adic stretch engine" },
+  { id: "E13", lane: "frame", kind: "Theorem", g: "Prime engine", title: "Frame normalisation at a prime (stretch)",
+    plain: "Every frame over K becomes primitive after an upper triangular change of its columns.",
+    stmt: "X a frame over K ⟹ some upper triangular b makes X·b primitive. Square case: GL(n, K) = GL(n, O)·B(K).",
+    proof: ["Induction on the columns.", "Pivot: the entry of least valuation in the new column divides all others (any two elements of O are comparable by divisibility).", "Clear the column against the earlier ones and rescale."],
+    note: "Example: ((1/5, 1), (1, 0)) · ((5, −1), (0, 1/5)) = ((1, 0), (5, −1)). Same shape as the one-ring case of IsValuationPair.exists_isPrimitiveMatrix_mul in the RH repository.",
+    uses: ["E2", "E12"], lectures: "—", goldfeld: "—", lean: "exists_allowed_primitive",
+    mathlib: ["ValuationRing.cond", "ValuationRing.iff_dvd_total", "Matrix.Pivot.exists_list_transvec_mul_diagonal_mul_list_transvec"],
+    hints: ["Guide 06, A14 checks the 5-adic example in Lean."],
+    kw: "prime valuation pivot p adic iwasawa stretch engine" },
+  { id: "E14", lane: "frame", kind: "Theorem", g: "Product", title: "Product rule (stretch)",
+    plain: "If frames can be normalised in each factor of a product of rings, they can be normalised componentwise in the product; with b = 1 where a frame is already nice this gives all places at once.",
+    stmt: "Normalisation in every component ⟹ normalisation in the product.",
+    note: "Example: g = ((3, 1), (4, 2)) needs b at ∞ and at 2 only; at every other prime g is already primitive.",
+    uses: ["E8", "E13"], lectures: "—", goldfeld: "—", lean: "frameNormalization_pi",
+    hints: ["Matrices over a product of rings correspond to families of matrices."],
+    kw: "product rule adelic all places componentwise stretch engine" }
+];
+
+var CONCEPTS = [
+  { id: "GL", x: 110, y: 290, label: "GL(n, ℝ)", sm: "invertible matrices", center: false,
+    text: "The group of invertible real n × n matrices. The theorem describes every element g of this group.", nodes: ["M1", "E", "THM"] },
+  { id: "Gram", x: 330, y: 115, label: "g·gᵀ", sm: "Gram matrix", text: "The Gram matrix of g. It forgets the orthogonal factor: if g = T·k with k orthogonal, then g·gᵀ = T·Tᵀ. So it keeps only the information that fixes z.", nodes: ["W1", "G1", "G2"] },
+  { id: "PD", x: 560, y: 70, label: "positive definite", sm: "vᵀSv > 0", text: "A symmetric matrix with vᵀSv > 0 for v ≠ 0. Every Gram matrix of an invertible matrix has this property.", nodes: ["M5", "G1"] },
+  { id: "LDL", x: 800, y: 115, label: "LDL", sm: "triangular factorization", text: "A positive definite matrix becomes diagonal after conjugation by a lower triangular matrix. Mathlib proves this with Gram–Schmidt. It is the engine of existence.", nodes: ["M6", "M10", "F1"] },
+  { id: "Hn", x: 560, y: 290, label: "hⁿ", sm: "generalized upper half-plane", center: true, text: "The matrices z = x·y with x upper unipotent and y a positive diagonal with last entry 1. For n = 2 this is the upper half-plane ℍ.", nodes: ["D3", "H1", "U2", "U3", "U5"] },
+  { id: "Un", x: 860, y: 235, label: "Uₙ", sm: "upper unipotent x", text: "Upper triangular matrices with ones on the diagonal. They form a group.", nodes: ["D1", "T4", "T5"] },
+  { id: "Yn", x: 860, y: 345, label: "Yₙ", sm: "positive diagonal y", text: "Diagonal matrices with positive entries and last entry 1.", nodes: ["D2", "F4"] },
+  { id: "On", x: 330, y: 465, label: "O(n)", sm: "orthogonal k", text: "Matrices with k·kᵀ = I. They keep lengths and angles. The factor k lives here.", nodes: ["M2", "G2", "T6", "U1"] },
+  { id: "Zn", x: 110, y: 500, label: "Zₙ", sm: "scalars d", text: "Nonzero multiples of the identity, the center of GL(n, ℝ). The factor d lives here.", nodes: ["D4", "F4", "U4"] },
+  { id: "Q", x: 600, y: 505, label: "GL ⧸ H", sm: "H = O(n)·Zₙ", text: "The cosets of H = O(n)·Zₙ. Every coset contains exactly one point of hⁿ (stretch goal).", nodes: ["Q1", "Q2"] },
+  { id: "Z", x: 870, y: 495, label: "GL(n, ℤ)", sm: "integer matrices", text: "Invertible integer matrices. They act on hⁿ; this action leads to automorphic forms (stretch goal).", nodes: ["Q3"] },
+  { id: "H2", x: 360, y: 210, label: "ℍ", sm: "the case n = 2", text: "The classical upper half-plane x + iy with y > 0. It is h². The point g·i gives the Iwasawa coordinates of g.", nodes: ["W3", "W4"] }
+];
+var CEDGES = [
+  ["GL", "Hn", "factor z"], ["GL", "On", "factor k"], ["GL", "Zn", "factor d"], ["GL", "Gram", "g ↦ g·gᵀ forgets k"],
+  ["Gram", "PD", "is always"], ["PD", "LDL", "has an"], ["LDL", "Hn", "rebuilds z"],
+  ["Hn", "Un", "z = x·y"], ["Hn", "Yn", "z = x·y"], ["Hn", "On", "meet only in I", "dash"],
+  ["On", "Q", "with Zₙ forms H"], ["Zn", "Q", ""], ["Hn", "Q", "one point per coset"], ["Z", "Hn", "acts on"], ["H2", "Hn", "is h²"]
+];
+
+var GLOSS = [
+  ["GL(n, ℝ)", "The group of invertible real n × n matrices."],
+  ["Orthogonal, O(n)", "A matrix k with k·kᵀ = I. It keeps lengths and angles, like a rotation or a reflection."],
+  ["Upper triangular", "A matrix with only zeros below the diagonal."],
+  ["Upper unipotent", "Upper triangular with every diagonal entry equal to 1. In general, a matrix u is unipotent when some power of u − I is 0. So (1 0 ; 1 1) is unipotent, but it is not upper unipotent."],
+  ["Scalar matrix, Zₙ", "A matrix δ·I with δ ≠ 0. It commutes with every matrix."],
+  ["hⁿ", "Goldfeld’s generalized upper half-plane: the matrices z = x·y. Each z is one point of the space."],
+  ["Gram matrix", "The product g·gᵀ. Its entries are the dot products of the rows of g."],
+  ["Positive definite", "A symmetric matrix S with vᵀ·S·v > 0 for every vector v ≠ 0."],
+  ["LDL decomposition", "A way to write a positive definite S as L·D·Lᵀ with L lower triangular and D diagonal."],
+  ["Coset, quotient", "For a subgroup H, the coset g·H is the set of all g·h. The quotient G ⧸ H is the set of cosets."],
+  ["Group action", "A rule g·p that moves points p by group elements g, with 1·p = p and (gh)·p = g·(h·p)."],
+  ["Blueprint node", "One definition or lemma of the plan, with its inputs. You formalize the nodes from top to bottom."]
+];
+
+var STEPS = [
+  { n: "Move 1", t: "Forget the rotation", p: "Gram matrices forget the orthogonal factor: if g = T·k with k orthogonal, then g·gᵀ = T·Tᵀ. The Gram matrix of an invertible matrix is positive definite.", g: ["S"], open: "G1" },
+  { n: "Move 2", t: "Factor it", p: "Apply LDL to the Gram matrix of h := (gᵀ)⁻¹, which is (g·gᵀ)⁻¹. With the square roots of its positive diagonal entries, F1 gets a lower triangular L with L·Lᵀ = h·hᵀ, and h = L·m with m orthogonal.", g: ["L", "D", "Lt"], open: "F1" },
+  { n: "Move 3", t: "Flip to upper", p: "Put T := (Lᵀ)⁻¹. The transpose-inverse turns lower into upper, and T·Tᵀ = (L·Lᵀ)⁻¹ = g·gᵀ. So k₀ := T⁻¹·g is orthogonal (G2), and g = T·k₀ (F2).", g: ["T", "O"], open: "F2" },
+  { n: "Move 4", t: "Normalize", p: "Split T = x·(diagonal), make the diagonal positive with a sign matrix, and pull out the last entry as the scalar d.", g: ["U", "Y", "Z"], open: "F4" }
+];
+
+var PHASES = [
+  { n: "L", t: "First project: Iwasawa through Cholesky (plan L-03)", nodes: ["LA1", "LA2", "LT2", "LT1", "LC1", "LC2", "LC3", "LC4", "LC5", "LC6", "LC7a", "LC7b", "LC7c"], skills: "matrix algebra, IsUnit, PosDef, LDL, Mathlib naming and #lint", lectures: "LC25 3, 12, 13, 21; Guide 06", start: true,
+    why: "The shortest elegant route: the fibres of g ↦ gᴴg are unitary cosets (A2), and Cholesky reaches every positive definite matrix (C7). Main theorems first (T2, then T1, with sorry), then fill in the Cholesky API. Details: LDLPlan.md." },
+  { n: "0", t: "Warm-up with 2 × 2 matrices", nodes: ["W1", "W2", "W3", "W4"], skills: "rw, ring, field_simp, matrix entries", lectures: "LC26 Lectures 1–2, Assignment 1; LC25 4 (ext), 6; LC25 13 for matrices",
+    why: "Everything is a calculation with four entries. You practise the tools of the first lectures on the real objects of the project. No lecture before LC25 Lecture 13 shows matrices, so look up the 2 × 2 lemmas of M9 in the Mathlib docs, and ask for a hint when the matrix notation blocks you." },
+  { n: "1", t: "Vocabulary", nodes: ["D1", "D2", "D3", "D4"], skills: "definitions, predicates, ∧, ∃, Fin", lectures: "LC25 3, 7, 13",
+    why: "Good definitions make every later proof shorter. Decide the form of hⁿ here (D3)." },
+  { n: "2", t: "Toolkit", nodes: ["T1", "T2", "T3", "T5", "T4", "T6", "G1", "G2", "H1"], skills: "finite sums, case splits, lemma search", lectures: "LC25 4, 6, 10, 13",
+    why: "Small, independent lemmas. Most of them are ready now, because their inputs are in Mathlib." },
+  { n: "3", t: "Engine and Proposition 1.2.6", nodes: ["U2", "U1", "F1", "F2", "F3", "F4", "U5", "U3", "U4", "E", "THM"], skills: "obtain, use, long proofs organized with have", lectures: "LC25 3, 11, 13, 21",
+    why: "The constructions and the main theorem. This is the core of the project." },
+  { n: "4", t: "Stretch goals and write-up", nodes: ["Q1", "Q2", "Q3"], skills: "subgroups, quotients, group actions", lectures: "LC25 11, 13",
+    why: "Only when the core is done. Then the project description and the presentation." },
+  { n: "5", t: "Frame engine (later extension)", nodes: ["E1", "E2", "E3", "E4", "E6", "E7", "E8", "E9", "E10", "E11", "E5", "E12", "E13", "E14"], skills: "definitions, LDL, matrix algebra, unitary and triangular matrices", lectures: "LC25 3, 12, 13, 21; Guide 06",
+    why: "The same theorem in the general form that the RH proof needs: rectangular frames, blocks, ℝ and ℂ together, and (stretch) primes. Details: EngineBlueprint.md and Guides/Guide06Engine.lean. E8 to E11 cover Prop. 1.2.6 in a general form." }
+];
+
+var TOOLS = [
+  ["rw, ring, calc", "W1–W3, T5, F4", "1–2", "Lectures 1–2, Assignment 1"],
+  ["∀, ∃, ↔, ∧, obtain, use, injective functions", "D1–D4, F3, E, THM", "3", "—"],
+  ["Lemma search: exact?, apply?, #leansearch, #loogle", "all", "4", "—"],
+  ["ext for functions and matrix entries", "W1–W3, T5, U5", "4", "—"],
+  ["Complex numbers, Real.sqrt", "W3, W4, F1, Q1", "no lecture teaches them; examples only: ℂ in 5 and 6, √ in 1, 10 and 12", "one √ example in Lecture 1"],
+  ["field_simp, positivity, norm_num, finite sums", "W2, T1, T2, U2", "6", "—"],
+  ["Structures, ext", "D3, Q1", "7", "—"],
+  ["Finset sums and products", "T1, T4", "10", "—"],
+  ["Units, IsUnit, GL as the units of the matrix ring", "M1, T2, G1, F1, F2, H1", "12", "—"],
+  ["Subgroups, quotient groups, cancellation", "T4, U4, Q1, Q2", "11", "—"],
+  ["Group actions (MulAction, •), matrices", "all matrix nodes, Q3", "13", "—"],
+  ["Clean code, long proofs", "F1, THM", "21", "—"],
+  ["open scoped ComplexOrder, PosDef over ℝ/ℂ, LDL instances (Fin m)", "E6–E8", "—", "Guide 06, A6–A7"]
+];
+
+/* ---------- Helpers ---------- */
+var byId = {};
+NODES.forEach(function (n) { byId[n.id] = n; n.usedBy = []; n.uses = n.uses || []; });
+NODES.forEach(function (n) { n.uses.forEach(function (u) { if (byId[u]) byId[u].usedBy.push(n.id); }); });
+var laneOf = {}; LANES.forEach(function (l) { laneOf[l.id] = l; });
+
+function status(n) {
+  if (n.lane === "mathlib") return "mathlib";
+  if (n.done) return "done";
+  var ok = n.uses.every(function (u) { var d = byId[u]; return d && (d.lane === "mathlib" || d.done); });
+  return ok ? "ready" : "wait";
+}
+var STATUS_TEXT = { mathlib: "In Mathlib", ready: "Ready to start", wait: "Waiting for inputs", done: "Done in Lean" };
+function ancestors(id, set) { set = set || new Set(); byId[id].uses.forEach(function (u) { if (!set.has(u)) { set.add(u); ancestors(u, set); } }); return set; }
+function descendants(id, set) { set = set || new Set(); byId[id].usedBy.forEach(function (u) { if (!set.has(u)) { set.add(u); descendants(u, set); } }); return set; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function docUrl(name) { return "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=" + encodeURIComponent(name) + "#doc"; }
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function narrow(px) { return window.matchMedia ? window.matchMedia("(max-width: " + px + "px)").matches : window.innerWidth <= px; }
+
+/* ---------- Matrix-shape glyphs ---------- */
+var PATTERNS = {
+  G: ["***", "***", "***"], S: ["+**", "*+*", "**+"], U: ["1**", "01*", "001"], Y: ["+00", "0+0", "001"],
+  T: ["***", "0**", "00*"], L: ["*00", "**0", "***"], Lt: ["***", "0**", "00*"], D: ["+00", "0+0", "00+"],
+  Z: ["c00", "0c0", "00c"], z: ["+**", "0+*", "001"]
+};
+function glyph(key, size) {
+  size = size || 40;
+  var s = size, cell = s / 3.6, off = (s - cell * 3) / 2, out = [];
+  out.push('<svg class="glyph" width="' + s + '" height="' + s + '" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">');
+  if (key === "O") {
+    var c = s / 2, r = s * 0.36;
+    out.push('<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="currentColor" stroke-width="1.6"/>');
+    out.push('<line x1="' + c + '" y1="' + c + '" x2="' + (c + r * 0.82) + '" y2="' + (c - r * 0.57) + '" style="stroke:var(--accent)" stroke-width="2"/>');
+    out.push('<line x1="' + c + '" y1="' + c + '" x2="' + (c + r * 0.57) + '" y2="' + (c + r * 0.82) + '" style="stroke:var(--accent)" stroke-width="2"/>');
+    out.push('<circle cx="' + c + '" cy="' + c + '" r="1.8" fill="currentColor"/></svg>');
+    return out.join("");
+  }
+  var p = PATTERNS[key];
+  var b = off - 3, e = s - off + 3;
+  out.push('<path d="M' + (b + 3) + "," + (off - 2) + " h-3 v" + (cell * 3 + 4) + ' h3" fill="none" stroke="currentColor" stroke-width="1.4"/>');
+  out.push('<path d="M' + (e - 3) + "," + (off - 2) + " h3 v" + (cell * 3 + 4) + ' h-3" fill="none" stroke="currentColor" stroke-width="1.4"/>');
+  for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
+    var ch = p[i][j], x = off + j * cell, y = off + i * cell, m = cell * 0.18;
+    if (ch === "*") out.push('<rect x="' + (x + m) + '" y="' + (y + m) + '" width="' + (cell - 2 * m) + '" height="' + (cell - 2 * m) + '" fill="currentColor" opacity="0.78"/>');
+    else if (ch === "+") out.push('<rect x="' + (x + m) + '" y="' + (y + m) + '" width="' + (cell - 2 * m) + '" height="' + (cell - 2 * m) + '" style="fill:var(--accent)"/>');
+    else if (ch === "c") out.push('<rect x="' + (x + m) + '" y="' + (y + m) + '" width="' + (cell - 2 * m) + '" height="' + (cell - 2 * m) + '" style="fill:var(--up)"/>');
+    else if (ch === "1") out.push('<text x="' + (x + cell / 2) + '" y="' + (y + cell * 0.78) + '" text-anchor="middle" font-size="' + (cell * 0.95) + '" style="font-family:var(--font-ui)" font-weight="600" fill="currentColor">1</text>');
+    else out.push('<circle cx="' + (x + cell / 2) + '" cy="' + (y + cell / 2) + '" r="' + Math.max(1, cell * 0.09) + '" fill="currentColor" opacity="0.45"/>');
+  }
+  out.push("</svg>");
+  return out.join("");
+}
+
+/* ---------- Overview ---------- */
+function renderOverview() {
+  var f = document.getElementById("formula");
+  f.innerHTML =
+    '<div class="factor">' + glyph("G", 58) + '<span class="sym">g</span><span class="cap">any invertible matrix</span></div>' +
+    '<span class="op">=</span>' +
+    '<div class="factor">' + glyph("z", 58) + '<span class="sym">z</span><span class="cap">point of hⁿ, unique</span></div>' +
+    '<span class="op">·</span>' +
+    '<div class="factor">' + glyph("O", 58) + '<span class="sym">k</span><span class="cap">orthogonal, k·kᵀ = I</span></div>' +
+    '<span class="op">·</span>' +
+    '<div class="factor">' + glyph("Z", 58) + '<span class="sym">d</span><span class="cap">scalar δ·I, δ ≠ 0</span></div>';
+
+  var counts = { mathlib: 0, ready: 0, wait: 0, done: 0 };
+  NODES.forEach(function (n) { counts[status(n)]++; });
+  var total = NODES.length - counts.mathlib;
+  document.getElementById("stats").innerHTML =
+    '<div class="stat"><b>' + total + '</b><span>pieces to formalize</span></div>' +
+    '<div class="stat"><b>' + counts.mathlib + '</b><span>Mathlib foundations</span></div>' +
+    '<div class="stat"><b>' + counts.ready + '</b><span>ready to start now</span></div>' +
+    '<div class="stat"><b>' + counts.done + '</b><span>done in Lean</span></div>';
+
+  document.getElementById("steps").innerHTML = STEPS.map(function (s) {
+    return '<div class="step"><span class="n">' + s.n + '</span><h3>' + s.t + '</h3>' +
+      '<div class="glyphs">' + s.g.map(function (k) { return glyph(k, 34); }).join("") + "</div>" +
+      "<p>" + s.p + '</p><button class="linkish" data-open="' + s.open + '">Open ' + s.open + "</button></div>";
+  }).join("");
+
+  document.getElementById("gloss").innerHTML = GLOSS.map(function (g) { return "<dt>" + g[0] + "</dt><dd>" + g[1] + "</dd>"; }).join("");
+}
+
+/* ---------- Architecture diagram ---------- */
+var W = 880, NODE_H = 42, PAD = 12, pos = {}, GH = 0;
+function layout() {
+  var y = 10;
+  LANES.forEach(function (l, li) {
+    l.top = y; y += 30;
+    l.rows.forEach(function (r) {
+      var sp = (W - 2 * PAD) / r.length, w = Math.min(124, sp - 12);
+      r.forEach(function (id, i) { pos[id] = { x: PAD + sp * (i + 0.5), y: y + NODE_H / 2, w: w, sp: sp }; });
+      y += NODE_H + 24;
+    });
+    l.bottom = y; y += 4;
+  });
+  GH = y + 4;
+}
+function edgePath(a, b) {
+  var p = pos[a], q = pos[b];
+  if (Math.abs(p.y - q.y) < 1) {
+    var dir = q.x > p.x ? 1 : -1, span = Math.max(1, Math.round(Math.abs(q.x - p.x) / p.sp));
+    var top = p.y - NODE_H / 2, h = Math.min(36, 12 + 8 * (span - 1)), off = Math.min(10 * span, p.w / 2 - 8);
+    var x0 = p.x + dir * off, x1 = q.x - dir * off;
+    return "M" + x0 + "," + top + " C" + x0 + "," + (top - h) + " " + x1 + "," + (top - h) + " " + x1 + "," + (top - 3);
+  }
+  var sy = p.y + NODE_H / 2, ty = q.y - NODE_H / 2 - 3, dy = (ty - sy) * 0.5;
+  return "M" + p.x + "," + sy + " C" + p.x + "," + (sy + dy) + " " + q.x + "," + (ty - dy) + " " + q.x + "," + ty;
+}
+var selected = null, hits = new Set();
+function renderGraph() {
+  var svg = document.getElementById("graph");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + GH);
+  var out = [];
+  out.push('<defs>' +
+    '<marker id="mk-n" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-n" d="M0,0 L8,4 L0,8 z"/></marker>' +
+    '<marker id="mk-u" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-u" d="M0,0 L8,4 L0,8 z"/></marker>' +
+    '<marker id="mk-d" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-d" d="M0,0 L8,4 L0,8 z"/></marker></defs>');
+  LANES.forEach(function (l, li) {
+    if (li > 0) out.push('<line class="lane-rule" x1="0" x2="' + W + '" y1="' + (l.top - 2) + '" y2="' + (l.top - 2) + '"/>');
+    out.push('<text class="lane-label" x="' + PAD + '" y="' + (l.top + 17) + '">' + esc(l.name) + '</text>');
+    out.push('<text class="lane-note" x="' + (W - PAD) + '" y="' + (l.top + 17) + '" text-anchor="end">' + esc(l.note) + '</text>');
+  });
+  var anc = selected ? ancestors(selected) : null, desc = selected ? descendants(selected) : null;
+  NODES.forEach(function (n) {
+    n.uses.forEach(function (u) {
+      var cls = "edge", mk = "mk-n";
+      if (selected) {
+        if ((n.id === selected || anc.has(n.id)) && anc.has(u)) { cls += " up"; mk = "mk-u"; }
+        else if ((u === selected || desc.has(u)) && desc.has(n.id)) { cls += " down"; mk = "mk-d"; }
+        else cls += " dim";
+      }
+      out.push('<path class="' + cls + '" d="' + edgePath(u, n.id) + '" marker-end="url(#' + mk + ')"/>');
+    });
+  });
+  NODES.forEach(function (n) {
+    var p = pos[n.id], st = status(n), cls = "node " + st;
+    if (n.main) cls += " main";
+    if (selected) {
+      if (n.id === selected) cls += " sel";
+      else if (anc.has(n.id)) cls += " anc";
+      else if (desc.has(n.id)) cls += " desc";
+      else cls += " dim";
+    }
+    if (hits.has(n.id)) cls += " hit";
+    var rx = n.kind === "Definition" || n.kind === "Mathlib" ? 2 : 13;
+    out.push('<g class="' + cls + '" data-id="' + n.id + '" tabindex="0" role="button" aria-label="' + esc(n.id + ": " + n.title + ", " + STATUS_TEXT[st]) + '">' +
+      '<rect x="' + (p.x - p.w / 2) + '" y="' + (p.y - NODE_H / 2) + '" width="' + p.w + '" height="' + NODE_H + '" rx="' + rx + '"/>' +
+      '<text class="t" x="' + p.x + '" y="' + (p.y - 2) + '" text-anchor="middle">' + esc(n.g) + '</text>' +
+      '<text class="i" x="' + p.x + '" y="' + (p.y + 13) + '" text-anchor="middle">' + n.id + " · " + (n.kind === "Mathlib" ? "Mathlib" : n.kind.toLowerCase()) + '</text></g>');
+  });
+  svg.innerHTML = out.join("");
+}
+function renderList() {
+  var el = document.getElementById("list");
+  el.innerHTML = LANES.map(function (l) {
+    var ids = [].concat.apply([], l.rows);
+    return '<div class="list-lane"><h3>' + esc(l.name) + '</h3><div class="list-items">' + ids.map(function (id) {
+      var n = byId[id], st = status(n);
+      return '<button class="li ' + st + (selected === id ? " sel" : "") + '" data-id="' + id + '"><b>' + esc(n.g) + "</b><span>" + id + " · " + STATUS_TEXT[st] + "</span></button>";
+    }).join("") + "</div></div>";
+  }).join("");
+}
+function depChips(ids) {
+  if (!ids.length) return '<span class="empty">none</span>';
+  return '<div class="deps">' + ids.map(function (id) {
+    var d = byId[id];
+    return '<button class="dep' + (d.lane === "mathlib" ? " ml" : "") + '" data-id="' + id + '" title="' + esc(d.title) + '">' + id + " " + esc(d.g) + "</button>";
+  }).join("") + "</div>";
+}
+function renderPanel() {
+  var el = document.getElementById("panel");
+  if (!selected) {
+    el.innerHTML = '<span class="eyebrow">Detail</span><h3>Pick a node</h3>' +
+      '<p class="plain">Each node is one definition or lemma. The panel shows the statement in plain words, the proof in mathematics, the Mathlib names and two hints.</p>' +
+      '<p class="plain">Start with the first project: <button class="linkish" data-id="LA1">A1</button>, or open its main theorem <button class="linkish" data-id="LT2">T2 · G = K·B</button>. The original goal is <button class="linkish" data-id="THM">Prop. 1.2.6</button>.</p>';
+    return;
+  }
+  var n = byId[selected], st = status(n), html = [];
+  html.push('<div class="p-head"><span class="kind">' + n.kind + '</span><span class="pid">' + n.id + '</span><span class="pill ' + st + '">' + STATUS_TEXT[st] + "</span></div>");
+  html.push("<h3>" + n.title + "</h3>");
+  html.push('<p class="plain">' + n.plain + "</p>");
+  if (n.stmt) html.push('<div class="box"><span class="lbl">' + (n.lane === "mathlib" ? "In Mathlib" : "Statement") + "</span>" + n.stmt + "</div>");
+  if (n.proof) html.push('<div><span class="lbl">Why it is true (mathematics)</span><ol class="proof">' + n.proof.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol></div>");
+  if (n.note) html.push('<p style="font-size:15.5px">' + n.note + "</p>");
+  html.push('<dl class="meta">');
+  if (n.goldfeld) html.push("<dt>Goldfeld</dt><dd>" + n.goldfeld + "</dd>");
+  if (n.lectures) html.push("<dt>Lectures</dt><dd>" + n.lectures + "</dd>");
+  if (n.lean) html.push('<dt>Name idea</dt><dd><code>' + n.lean + "</code> (you choose)</dd>");
+  html.push("</dl>");
+  if (n.lane !== "mathlib") {
+    html.push('<div><span class="lbl">Uses</span>' + depChips(n.uses) + "</div>");
+    if (st === "wait") {
+      var missing = n.uses.filter(function (u) { var d = byId[u]; return d.lane !== "mathlib" && !d.done; });
+      html.push('<p style="font-size:15px;color:var(--muted)">Waiting for: ' + missing.join(", ") + ". You can still state it now and leave <code>sorry</code> in those inputs.</p>");
+    }
+  }
+  html.push('<div><span class="lbl">Used by</span>' + depChips(n.usedBy) + "</div>");
+  if (n.mathlib) html.push('<div><span class="lbl">Mathlib names</span><div class="names">' + n.mathlib.map(function (m) { return '<a href="' + docUrl(m) + '" target="_blank" rel="noopener">' + esc(m) + "</a>"; }).join("") + "</div></div>");
+  if (n.hints) {
+    html.push('<div class="hintbox" id="hintbox"><span class="lbl">Lean hints (one at a time)</span>');
+    html.push('<button class="btn" id="hint-next" data-step="0">Show the first move</button></div>');
+  }
+  el.innerHTML = html.join("");
+}
+function showNextHint(btn) {
+  var n = byId[selected], step = Number(btn.getAttribute("data-step"));
+  var box = document.getElementById("hintbox");
+  var div = document.createElement("div");
+  div.className = "hint";
+  div.innerHTML = '<span class="lbl">' + (step === 0 ? "First move" : "One more hint") + "</span>" + n.hints[step];
+  box.insertBefore(div, btn);
+  if (step + 1 < n.hints.length) { btn.setAttribute("data-step", String(step + 1)); btn.textContent = "Still stuck? Show one more hint"; }
+  else { btn.remove(); var p = document.createElement("p"); p.style.fontSize = "15px"; p.style.color = "var(--muted)"; p.tabIndex = -1; p.textContent = "No more hints here. Write your attempt and ask me to check it with lake env lean."; box.appendChild(p); p.focus(); }
+}
+function select(id, opts) {
+  opts = opts || {};
+  var ae = document.activeElement, from = null;
+  if (ae && ae.closest) from = ae.closest("#graph") ? "#graph" : ae.closest("#list") ? "#list" : ae.closest("#panel") ? "#panel" : null;
+  selected = id;
+  renderGraph(); renderList(); renderPanel();
+  if (from && id) {
+    var again = from === "#panel" ? document.querySelector("#panel h3") : document.querySelector(from + ' [data-id="' + id + '"]');
+    if (again) { if (from === "#panel") again.tabIndex = -1; again.focus({ preventScroll: true }); }
+  }
+  if (opts.scroll) {
+    var listView = document.getElementById("graph-box").hidden;
+    var target = (narrow(1240) || listView) ? document.getElementById("panel") : document.querySelector('#graph [data-id="' + id + '"]');
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: target.id === "panel" ? "start" : "center" });
+  }
+}
+
+/* ---------- Concept map ---------- */
+var cSel = null;
+function renderCmap() {
+  var svg = document.getElementById("cmap"), CW = 1000, CH = 580, out = [];
+  svg.setAttribute("viewBox", "0 0 " + CW + " " + CH);
+  var C = {}; CONCEPTS.forEach(function (c) { C[c.id] = c; });
+  CEDGES.forEach(function (e) {
+    var a = C[e[0]], b = C[e[1]];
+    out.push('<line class="cm-edge' + (e[3] ? " dash" : "") + '" x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>');
+  });
+  CEDGES.forEach(function (e) {
+    if (!e[2]) return;
+    var a = C[e[0]], b = C[e[1]], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, w = e[2].length * 6.3 + 10;
+    out.push('<rect class="cm-labbg" x="' + (mx - w / 2) + '" y="' + (my - 10) + '" width="' + w + '" height="18" rx="2"/>');
+    out.push('<text class="cm-lab" x="' + mx + '" y="' + (my + 3) + '" text-anchor="middle"' + (e[3] ? ' style="fill:var(--up)"' : "") + ">" + esc(e[2]) + "</text>");
+  });
+  CONCEPTS.forEach(function (c) {
+    var w = Math.max(c.label.length * 9 + 26, c.sm.length * 6.2 + 20), h = 46;
+    out.push('<g class="cm-node' + (c.center ? " center" : "") + (cSel === c.id ? " sel" : "") + '" data-c="' + c.id + '" tabindex="0" role="button" aria-label="' + esc(c.label + ": " + c.sm) + '">' +
+      '<rect x="' + (c.x - w / 2) + '" y="' + (c.y - h / 2) + '" width="' + w + '" height="' + h + '" rx="3"/>' +
+      '<text x="' + c.x + '" y="' + (c.y - 1) + '" text-anchor="middle">' + esc(c.label) + '</text>' +
+      '<text class="sm" x="' + c.x + '" y="' + (c.y + 15) + '" text-anchor="middle">' + esc(c.sm) + "</text></g>");
+  });
+  svg.innerHTML = out.join("");
+}
+function renderCpanel() {
+  var el = document.getElementById("cpanel");
+  var c = CONCEPTS.filter(function (x) { return x.id === cSel; })[0];
+  if (!c) {
+    el.innerHTML = '<span class="eyebrow">Concept</span><h3>Pick an object</h3><p class="plain">The center of the map is hⁿ. Every arrow is one relation that the project proves or uses.</p>';
+    return;
+  }
+  var rel = CEDGES.filter(function (e) { return e[0] === c.id || e[1] === c.id; }).map(function (e) {
+    var other = e[0] === c.id ? e[1] : e[0], o = CONCEPTS.filter(function (x) { return x.id === other; })[0];
+    return "<li>" + (e[0] === c.id ? c.label + " — " + (e[2] || "with") + " → " + o.label : o.label + " — " + (e[2] || "with") + " → " + c.label) + "</li>";
+  }).join("");
+  el.innerHTML = '<span class="eyebrow">Concept</span><h3>' + esc(c.label) + '</h3><p class="plain">' + esc(c.text) + "</p>" +
+    '<div><span class="lbl">Relations</span><ul class="proof">' + rel + "</ul></div>" +
+    '<div><span class="lbl">Blueprint nodes</span>' + depChips(c.nodes) + "</div>";
+}
+
+/* ---------- Learning path ---------- */
+function renderPath() {
+  document.getElementById("phases").innerHTML = PHASES.map(function (ph) {
+    var done = ph.nodes.filter(function (id) { return byId[id].done; }).length;
+    var ready = ph.nodes.filter(function (id) { return status(byId[id]) === "ready"; });
+    return '<div class="phase' + (ph.start ? " start" : "") + '"><div class="pn">' + ph.n + "<small>Phase</small></div><div style=\"min-width:0\">" +
+      "<h3>" + ph.t + (ph.start ? ' <span class="pill ready" style="margin-left:6px">Start here</span>' : "") + "</h3>" +
+      '<p style="font-size:16px;margin-top:4px">' + ph.why + "</p>" +
+      '<div class="row"><span><b class="ui">Lean tools:</b> ' + ph.skills + '</span><span><b class="ui">Lectures:</b> ' + ph.lectures + "</span></div>" +
+      '<div style="margin-top:8px">' + depChips(ph.nodes) + "</div>" +
+      '<div class="progress" aria-label="' + done + " of " + ph.nodes.length + ' done"><i style="width:' + (100 * done / ph.nodes.length) + '%"></i></div>' +
+      '<p class="ui" style="font-size:13px;color:var(--muted);margin-top:4px">' + done + " of " + ph.nodes.length + " done · ready now: " + (ready.length ? ready.join(", ") : "none") + "</p>" +
+      "</div></div>";
+  }).join("");
+  document.getElementById("tools").innerHTML = "<tr><th>Lean tool</th><th>Nodes</th><th>LeanCourse25 lecture</th><th>LeanCourse26 so far</th></tr>" +
+    TOOLS.map(function (t) { return "<tr><td>" + t[0] + "</td><td>" + t[1] + "</td><td>" + t[2] + "</td><td>" + t[3] + "</td></tr>"; }).join("");
+}
+
+/* ---------- Search in plain words ---------- */
+var STOP = new Set("a an the is are was be to of in on for and or with what why how where when which who do does did i my me we you it its this that there can should from by at as into than then so up down use used using about one".split(" "));
+var SYN = { rotation: ["orthogonal"], rotations: ["orthogonal"], begin: ["start"], first: ["start"], unique: ["uniqueness", "unique"], only: ["unique"], exist: ["existence", "exists"], exists: ["existence"], cholesky: ["ldl"], qr: ["gram", "schmidt"], center: ["scalar"], centre: ["scalar"], halfplane: ["half", "plane"], already: ["mathlib"] };
+function norm(s) { return String(s).replace(/<[^>]+>/g, " ").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+function stem(t) {
+  var suf = ["ness", "ence", "ance", "ity", "ing", "ies", "es", "ed", "s", "ly"];
+  for (var i = 0; i < suf.length; i++) { var x = suf[i]; if (t.length - x.length >= 4 && t.slice(-x.length) === x) return t.slice(0, -x.length); }
+  return t;
+}
+var INDEX = NODES.map(function (n) {
+  return { id: n.id, type: "node", f: [[norm(n.title + " " + n.g + " " + n.id), 4], [norm(n.kw || ""), 3], [norm(n.plain), 2], [norm((n.stmt || "") + " " + (n.proof || []).join(" ") + " " + (n.note || "")), 1], [norm((n.mathlib || []).join(" ") + " " + (n.hints || []).join(" ")), 0.5]] };
+}).concat(CONCEPTS.map(function (c) { return { id: c.id, type: "concept", f: [[norm(c.label + " " + c.sm), 4], [norm(c.text), 2]] }; }));
+function search(q) {
+  var raw = norm(q).replace(/\bn\s*=\s*2\b|\b2\s*[x×]\s*2\b/g, " warm ");
+  var toks = raw.split(/[^a-z0-9]+/).filter(function (t) { return t && !STOP.has(t) && t !== "n"; });
+  var terms = [], phrases = [];
+  toks.forEach(function (t) {
+    if (t.length === 1) { terms.push({ re: new RegExp("(^|[^a-z0-9])" + t + "([^a-z0-9]|$)") }); return; }
+    terms.push({ s: stem(t) });
+    (SYN[t] || []).forEach(function (s) { terms.push({ s: stem(s) }); });
+  });
+  for (var i = 0; i + 1 < toks.length; i++) if (toks[i].length > 1 && toks[i + 1].length > 1) phrases.push(toks[i] + " " + stem(toks[i + 1]));
+  if (!terms.length) return [];
+  return INDEX.map(function (it) {
+    var sc = 0;
+    it.f.forEach(function (fw) {
+      terms.forEach(function (t) { if (t.re ? t.re.test(fw[0]) : fw[0].indexOf(t.s) !== -1) sc += fw[1]; });
+      phrases.forEach(function (p) { if (fw[0].indexOf(p) !== -1) sc += 2 * fw[1]; });
+    });
+    return { it: it, sc: sc };
+  }).filter(function (r) { return r.sc > 0; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 10);
+}
+function renderResults(q) {
+  var box = document.getElementById("results");
+  if (!q.trim()) { box.hidden = true; hits = new Set(); renderGraph(); return; }
+  var res = search(q);
+  hits = new Set(res.filter(function (r) { return r.it.type === "node"; }).map(function (r) { return r.it.id; }));
+  renderGraph();
+  if (!res.length) { box.innerHTML = '<div class="result"><span class="r-snip">No match. Try words like “orthogonal”, “unique”, “triangular”, “Mathlib” or “start”.</span></div>'; box.hidden = false; return; }
+  box.innerHTML = res.map(function (r) {
+    if (r.it.type === "concept") {
+      var c = CONCEPTS.filter(function (x) { return x.id === r.it.id; })[0];
+      return '<button class="result" data-c="' + c.id + '"><span class="r-kind">concept map</span><span class="r-top">' + esc(c.label) + '</span><span class="r-snip">' + esc(c.text) + "</span></button>";
+    }
+    var n = byId[r.it.id];
+    return '<button class="result" data-id="' + n.id + '"><span class="r-kind">' + n.id + " · " + n.kind + " · " + STATUS_TEXT[status(n)] + '</span><span class="r-top">' + n.title + '</span><span class="r-snip">' + n.plain + "</span></button>";
+  }).join("");
+  box.hidden = false;
+}
+var EXAMPLES = ["Where do I start?", "Why is k orthogonal?", "What is already in Mathlib?", "Why is z unique?", "What is a Gram matrix?", "How does existence work?", "What is the frame engine?", "Cholesky first project"];
+
+/* ---------- Tabs ---------- */
+var TABS = ["overview", "architecture", "concepts", "path", "work"];
+function showTab(t) {
+  if (TABS.indexOf(t) === -1) t = "overview";
+  TABS.forEach(function (x) {
+    document.getElementById("sheet-" + x).hidden = x !== t;
+    document.getElementById("tab-" + x).setAttribute("aria-selected", x === t ? "true" : "false");
+  });
+  store("iwasawa-tab", t);
+}
+function openNode(id) { showTab("architecture"); select(id, { scroll: true }); }
+function openConcept(id) {
+  var ae = document.activeElement, inMap = !!(ae && ae.closest && ae.closest("#cmap"));
+  showTab("concepts"); cSel = id; renderCmap(); renderCpanel();
+  if (inMap) { var g = document.querySelector('#cmap [data-c="' + id + '"]'); if (g) g.focus({ preventScroll: true }); }
+  if (narrow(1100)) document.getElementById("cpanel").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+/* ---------- Wiring ---------- */
+function setView(v) {
+  var list = v === "list";
+  document.getElementById("graph-box").hidden = list;
+  document.getElementById("list").hidden = !list;
+  document.getElementById("v-diagram").setAttribute("aria-pressed", list ? "false" : "true");
+  document.getElementById("v-list").setAttribute("aria-pressed", list ? "true" : "false");
+}
+document.addEventListener("click", function (ev) {
+  var t = ev.target;
+  if (t.closest("#results")) hits = new Set();
+  var tab = t.closest(".tab"); if (tab) { showTab(tab.getAttribute("data-tab")); return; }
+  var hn = t.closest("#hint-next"); if (hn) { showNextHint(hn); return; }
+  var op = t.closest("[data-open]"); if (op) { openNode(op.getAttribute("data-open")); return; }
+  var cn = t.closest("[data-c]"); if (cn) { document.getElementById("results").hidden = true; openConcept(cn.getAttribute("data-c")); return; }
+  var nd = t.closest("[data-id]");
+  if (nd) {
+    var id = nd.getAttribute("data-id");
+    var inGraph = !!t.closest("#graph");
+    document.getElementById("results").hidden = true;
+    if (inGraph) { select(selected === id ? null : id, { scroll: false }); if (narrow(1240) && selected) select(id, { scroll: true }); }
+    else openNode(id);
+    return;
+  }
+  if (!t.closest(".search")) document.getElementById("results").hidden = true;
+});
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Escape") { document.getElementById("results").hidden = true; return; }
+  if (ev.key !== "Enter" && ev.key !== " ") return;
+  var g = ev.target.closest && (ev.target.closest(".node") || ev.target.closest(".cm-node"));
+  if (!g) return;
+  ev.preventDefault();
+  if (g.classList.contains("node")) select(g.getAttribute("data-id"), { scroll: narrow(1240) });
+  else openConcept(g.getAttribute("data-c"));
+});
+var q = document.getElementById("q");
+q.addEventListener("input", function () { renderResults(q.value); });
+q.addEventListener("focus", function () { if (q.value.trim()) renderResults(q.value); });
+q.addEventListener("keydown", function (ev) {
+  if (ev.key === "Enter") { var first = document.querySelector("#results .result[data-id], #results .result[data-c]"); if (first) first.click(); }
+});
+document.getElementById("examples").innerHTML = EXAMPLES.map(function (e) { return '<button class="chip" data-q="' + esc(e) + '">' + esc(e) + "</button>"; }).join("");
+document.getElementById("examples").addEventListener("click", function (ev) {
+  var c = ev.target.closest("[data-q]"); if (!c) return;
+  ev.stopPropagation(); q.value = c.getAttribute("data-q"); renderResults(q.value); q.focus();
+});
+document.getElementById("v-diagram").addEventListener("click", function () { setView("diagram"); store("iwasawa-view", "diagram"); });
+document.getElementById("v-list").addEventListener("click", function () { setView("list"); store("iwasawa-view", "list"); });
+
+/* ---------- Boot ---------- */
+layout();
+renderOverview();
+renderGraph(); renderList(); renderPanel();
+renderCmap(); renderCpanel();
+renderPath();
+setView(load("iwasawa-view") || (window.innerWidth < 760 ? "list" : "diagram"));
+var hash = (location.hash || "").replace("#", "");
+showTab(TABS.indexOf(hash) !== -1 ? hash : (load("iwasawa-tab") || "overview"));
+})();
+</script>

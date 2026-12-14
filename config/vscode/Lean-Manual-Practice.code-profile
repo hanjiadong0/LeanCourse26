@@ -1,0 +1,5 @@
+{
+  "name": "Lean Manual Practice",
+  "settings": "{\n  \"chat.disableAIFeatures\": true,\n  \"editor.fontSize\": 16,\n  \"workbench.colorTheme\": \"Default High Contrast Light\",\n  \"editor.minimap.enabled\": false,\n  \"lean4.input.enabled\": true,\n  \"lean4.infoview.autoOpen\": true,\n  \"lean4.infoview.emphasizeFirstGoal\": true,\n  \"[lean4]\": {\n    \"editor.inlineSuggest.enabled\": false,\n    \"editor.quickSuggestions\": false,\n    \"editor.suggestOnTriggerCharacters\": false,\n    \"editor.wordBasedSuggestions\": \"off\",\n    \"editor.snippetSuggestions\": \"none\",\n    \"editor.tabCompletion\": \"off\",\n    \"editor.acceptSuggestionOnEnter\": \"off\"\n  },\n  \"workbench.editorAssociations\": {\n    \"*.pdf\": \"pdf.preview\"\n  }\n}",
+  "extensions": "[{\"identifier\":{\"id\":\"leanprover.lean4\"},\"version\":\"0.0.240\"},{\"identifier\":{\"id\":\"tamasfe.even-better-toml\"},\"version\":\"0.21.2\"},{\"identifier\":{\"id\":\"tomoki1207.pdf\"},\"version\":\"1.2.2\"}]"
+}
